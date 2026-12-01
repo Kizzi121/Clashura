@@ -68,6 +68,7 @@ namespace Clashura.CharacterSelection.UI
         [Header("Confirmation Validation Popup")]
         [SerializeField] private ConfirmationPopupUI confirmationPopup;
         private bool _isConfirmingSuccess = false;
+        public bool IsConfirmingSuccess => _isConfirmingSuccess;
 
         [Header("Feedback Banner / Toast")]
         [SerializeField] private GameObject feedbackBanner;

@@ -64,7 +64,9 @@ namespace Clashura.Elo
 
         [Header("Backend Configuration")]
         [SerializeField] private string restApiBaseUrl = "http://127.0.0.1:8088/api/";
+        public string RestApiBaseUrl => restApiBaseUrl;
         [SerializeField] private bool useDirectFallbackIfOffline = true;
+        public bool UseDirectFallbackIfOffline => useDirectFallbackIfOffline;
 
         [Header("Local Player Rating Data")]
         [SerializeField] private PlayerEloProfile currentProfile;

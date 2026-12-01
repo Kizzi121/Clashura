@@ -318,10 +318,23 @@ namespace Clashura.AI.Career
 
         public void OnStartMatchClicked()
         {
-            Debug.Log("[AIVSScreenController] Match start requested! (Stage 1 Complete - Awaiting AI Combat Logic)");
-            if (countdownText != null)
+            Debug.Log($"[AIVSScreenController] Match start requested! Launching dedicated 2D AI Battle Scene...");
+            if (Application.CanStreamedLevelBeLoaded("AI_BattleScene"))
             {
-                countdownText.text = "MATCH READY - COMBAT SIMULATION INITIALIZED";
+                SceneManager.LoadScene("AI_BattleScene");
+                return;
+            }
+
+            if (AICareerMasterUI.Instance != null)
+            {
+                AICareerMasterUI.Instance.ShowGameplay(_currentDifficulty);
+            }
+            else
+            {
+                if (countdownText != null)
+                {
+                    countdownText.text = "MATCH READY - COMBAT SIMULATION INITIALIZED";
+                }
             }
         }
 

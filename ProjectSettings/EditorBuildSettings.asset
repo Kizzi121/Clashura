@@ -15,6 +15,15 @@ EditorBuildSettings:
     path: Assets/Clashura/Scenes/Multiplayer/PvP_Matchmaking.unity
     guid: 01093028571c41c43adaf2e0eec78913
   - enabled: 1
+    path: Assets/Clashura/Scenes/Battle/PvP_BattleScene.unity
+    guid: 80b3e6fb676d60f4383f263fb4d89ec6
+  - enabled: 1
+    path: Assets/Clashura/Scenes/Battle/RandomMatch_BattleScene.unity
+    guid: 620f464aa0969c346880761871d1c53a
+  - enabled: 1
+    path: Assets/Clashura/Scenes/Battle/AI_BattleScene.unity
+    guid: 884abf75101229c43b78823db31f41e9
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 2cda990e2423bbf4892e6590ba056729
   - enabled: 1

@@ -192,11 +192,11 @@ namespace Clashura.Utilities
             msRect.anchorMax = Vector2.one;
             msRect.sizeDelta = Vector2.zero;
 
-            // Choice 1: CREATE ROOM CARD
+            // Choice 1: CREATE ROOM CARD (Left Half — clean symmetric spacing inside MatchmakingCard)
             var (cardChooseCreate, btnChooseCreate) = CreateModeChoiceCard(
                 modeSelectObj.transform,
                 "Card_ChooseCreate",
-                -265,
+                -255,
                 "CREATE ROOM",
                 "Host a custom 1v1 battle arena and wait for your rival to join.",
                 $"{MultiplayerArtDir}/Icon_Create_Room.png",
@@ -204,12 +204,12 @@ namespace Clashura.Utilities
                 new Color(1.0f, 0.85f, 0.30f),
                 $"{MultiplayerArtDir}/UI_Button_Gold_Action.png");
 
-            // Choice 2: SEARCH ROOM CARD
+            // Choice 2: SEARCH ROOM CARD (Right Half — clean symmetric spacing inside MatchmakingCard)
             var (cardChooseSearch, btnChooseSearch) = CreateModeChoiceCard(
                 modeSelectObj.transform,
                 "Card_ChooseSearch",
-                265,
-                "JOIN ROOM",
+                255,
+                "SEARCH ROOM",
                 "Search for a custom room created by your rival and enter the duel.",
                 $"{MultiplayerArtDir}/Icon_Join_Search.png",
                 "SEARCH & JOIN",
@@ -401,10 +401,10 @@ namespace Clashura.Utilities
             GameObject cardObj = new GameObject(name, typeof(RectTransform), typeof(Image));
             cardObj.transform.SetParent(parent, false);
             var rect = cardObj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.61f);
-            rect.anchorMax = new Vector2(0.5f, 0.61f);
+            rect.anchorMin = new Vector2(0.5f, 0.59f);
+            rect.anchorMax = new Vector2(0.5f, 0.59f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(490, 400);
+            rect.sizeDelta = new Vector2(465, 410);
             rect.anchoredPosition = new Vector2(xPos, 0);
 
             var img = cardObj.GetComponent<Image>();
@@ -472,10 +472,10 @@ namespace Clashura.Utilities
             GameObject cardObj = new GameObject(cardName, typeof(RectTransform), typeof(Image));
             cardObj.transform.SetParent(parent, false);
             var rect = cardObj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.61f);
-            rect.anchorMax = new Vector2(0.5f, 0.61f);
+            rect.anchorMin = new Vector2(0.5f, 0.59f);
+            rect.anchorMax = new Vector2(0.5f, 0.59f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(620, 420);
+            rect.sizeDelta = new Vector2(660, 420);
             rect.anchoredPosition = Vector2.zero;
 
             var img = cardObj.GetComponent<Image>();
@@ -1139,6 +1139,9 @@ namespace Clashura.Utilities
                 new EditorBuildSettingsScene("Assets/Clashura/Scenes/MainMenu/MainMenu.unity", true),
                 new EditorBuildSettingsScene("Assets/Clashura/Scenes/CharacterSelection/CharacterSelection.unity", true),
                 new EditorBuildSettingsScene(MatchmakingScenePath, true),
+                new EditorBuildSettingsScene("Assets/Clashura/Scenes/Battle/PvP_BattleScene.unity", true),
+                new EditorBuildSettingsScene("Assets/Clashura/Scenes/Battle/RandomMatch_BattleScene.unity", true),
+                new EditorBuildSettingsScene("Assets/Clashura/Scenes/Battle/AI_BattleScene.unity", true),
                 new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", true),
                 new EditorBuildSettingsScene("Assets/Clashura/Scenes/BetterWithAI/AICareerMenu.unity", true)
             };

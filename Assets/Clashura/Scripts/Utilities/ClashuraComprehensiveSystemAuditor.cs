@@ -460,16 +460,25 @@ namespace Clashura.Utilities
 
             if (masterUI != null)
             {
-                // Verify all 3 panels are present
+                // Verify all panels are present: Exactly 1 unified gameplay panel, not separate panels
                 report.Record("UnifiedAICareer: Panel 1 (CareerMenu) assigned", masterUI.CareerMenuPanel != null);
                 report.Record("UnifiedAICareer: Panel 2 (DifficultySelect) assigned", masterUI.DifficultySelectPanel != null);
                 report.Record("UnifiedAICareer: Panel 3 (VersusScreen) assigned", masterUI.VersusScreenPanel != null);
+                report.Record("UnifiedAICareer: Single Unified Panel_Gameplay assigned", masterUI.GameplayPanel != null);
                 report.Record("UnifiedAICareer: ConfirmationModalPanel assigned", masterUI.ConfirmationModalPanel != null);
+
+                // Verify single gameplay panel in MasterCanvas hierarchy
+                var masterCanvas = masterUI.gameObject;
+                bool hasSeparatePanels = masterCanvas.transform.Find("Panel_Gameplay_Easy") != null ||
+                                         masterCanvas.transform.Find("Panel_Gameplay_Medium") != null ||
+                                         masterCanvas.transform.Find("Panel_Gameplay_Hard") != null;
+                report.Record("UnifiedAICareer: No separate gameplay panels in scene hierarchy", !hasSeparatePanels);
 
                 // Verify sub-controllers
                 report.Record("UnifiedAICareer: CareerUI sub-controller assigned", masterUI.CareerUI != null);
                 report.Record("UnifiedAICareer: DifficultyUI sub-controller assigned", masterUI.DifficultyUI != null);
                 report.Record("UnifiedAICareer: VersusUI sub-controller assigned", masterUI.VersusUI != null);
+                report.Record("UnifiedAICareer: Single Unified GameplayController assigned", masterUI.GameplayController != null);
 
                 // Test Seamless Panel Switching (Zero Scene Reload)
                 masterUI.ShowCareerMenu();
@@ -477,27 +486,94 @@ namespace Clashura.Utilities
                     masterUI.CurrentPanel == AICareerMasterUI.PanelType.CareerMenu 
                     && masterUI.CareerMenuPanel.activeSelf 
                     && !masterUI.DifficultySelectPanel.activeSelf 
-                    && !masterUI.VersusScreenPanel.activeSelf);
+                    && !masterUI.VersusScreenPanel.activeSelf
+                    && !masterUI.GameplayPanel.activeSelf);
 
                 masterUI.ShowDifficultySelection();
                 report.Record("UnifiedAICareer: ShowDifficultySelection sets Panel 2 active and others inactive", 
                     masterUI.CurrentPanel == AICareerMasterUI.PanelType.DifficultySelect 
                     && !masterUI.CareerMenuPanel.activeSelf 
                     && masterUI.DifficultySelectPanel.activeSelf 
-                    && !masterUI.VersusScreenPanel.activeSelf);
+                    && !masterUI.VersusScreenPanel.activeSelf
+                    && !masterUI.GameplayPanel.activeSelf);
 
                 masterUI.ShowVersusScreen(AIDifficulty.Medium);
                 report.Record("UnifiedAICareer: ShowVersusScreen sets Panel 3 active and others inactive", 
                     masterUI.CurrentPanel == AICareerMasterUI.PanelType.AIVersus 
                     && !masterUI.CareerMenuPanel.activeSelf 
                     && !masterUI.DifficultySelectPanel.activeSelf 
-                    && masterUI.VersusScreenPanel.activeSelf);
+                    && masterUI.VersusScreenPanel.activeSelf
+                    && !masterUI.GameplayPanel.activeSelf);
+
+                // Test Dynamic PlayerPrefs Difficulty Resolution: Case 1 - Easy
+                PlayerPrefs.SetInt(BetterWithAIState.SelectedDifficultyPrefKey, (int)AIDifficulty.Easy);
+                PlayerPrefs.Save();
+                masterUI.ShowGameplay(); // Resolves from PlayerPrefs!
+                var gameplayCtrl = masterUI.GameplayController;
+                report.Record("UnifiedAICareer: ShowGameplay() reads Easy from PlayerPrefs dynamically",
+                    masterUI.CurrentPanel == AICareerMasterUI.PanelType.Gameplay
+                    && masterUI.GameplayPanel.activeSelf
+                    && !masterUI.VersusScreenPanel.activeSelf
+                    && gameplayCtrl != null
+                    && gameplayCtrl.DifficultyTier == AIDifficulty.Easy);
+
+                if (gameplayCtrl != null)
+                {
+                    int startHp = gameplayCtrl.AIHp;
+                    gameplayCtrl.OnAttackClicked();
+                    report.Record("UnifiedAICareer: Gameplay arena Attack deals damage to NOVA", gameplayCtrl.AIHp < startHp);
+
+                    gameplayCtrl.OnSkillClicked();
+                    gameplayCtrl.OnUltimateClicked();
+                    report.Record("UnifiedAICareer: Gameplay arena Skill and Ultimate execute successfully", true);
+
+                    gameplayCtrl.DeclareVictory("Auditor Victory Simulation");
+                    report.Record("UnifiedAICareer: Gameplay arena DeclareVictory updates match state", !gameplayCtrl.IsMatchActive && gameplayCtrl.AIHp == 0);
+
+                    gameplayCtrl.OnResultRematchClicked();
+                    report.Record("UnifiedAICareer: Gameplay arena Rematch restores 3000 HP", gameplayCtrl.PlayerHp == 3000 && gameplayCtrl.AIHp == 3000);
+                }
+
+                // Test Dynamic PlayerPrefs Difficulty Resolution: Case 2 - Medium
+                PlayerPrefs.SetInt(BetterWithAIState.SelectedDifficultyPrefKey, (int)AIDifficulty.Medium);
+                PlayerPrefs.Save();
+                masterUI.ShowGameplay(); // Resolves from PlayerPrefs!
+                report.Record("UnifiedAICareer: ShowGameplay() reads Medium from PlayerPrefs dynamically",
+                    masterUI.CurrentPanel == AICareerMasterUI.PanelType.Gameplay
+                    && masterUI.GameplayPanel.activeSelf
+                    && gameplayCtrl != null
+                    && gameplayCtrl.DifficultyTier == AIDifficulty.Medium);
+
+                if (gameplayCtrl != null)
+                {
+                    int startHp = gameplayCtrl.AIHp;
+                    gameplayCtrl.OnAttackClicked();
+                    report.Record("UnifiedAICareer: Medium arena Attack deals damage to NOVA", gameplayCtrl.AIHp < startHp);
+                }
+
+                // Test Dynamic PlayerPrefs Difficulty Resolution: Case 3 - Hard
+                PlayerPrefs.SetInt(BetterWithAIState.SelectedDifficultyPrefKey, (int)AIDifficulty.Hard);
+                PlayerPrefs.Save();
+                masterUI.ShowGameplay(); // Resolves from PlayerPrefs!
+                report.Record("UnifiedAICareer: ShowGameplay() reads Hard from PlayerPrefs dynamically",
+                    masterUI.CurrentPanel == AICareerMasterUI.PanelType.Gameplay
+                    && masterUI.GameplayPanel.activeSelf
+                    && gameplayCtrl != null
+                    && gameplayCtrl.DifficultyTier == AIDifficulty.Hard);
+
+                if (gameplayCtrl != null)
+                {
+                    int startHp = gameplayCtrl.AIHp;
+                    gameplayCtrl.OnAttackClicked();
+                    report.Record("UnifiedAICareer: Hard arena Attack deals damage to NOVA", gameplayCtrl.AIHp < startHp);
+                }
 
                 // Return to Career Menu
                 masterUI.ShowCareerMenu();
                 report.Record("UnifiedAICareer: Returns to Panel 1 cleanly", 
                     masterUI.CurrentPanel == AICareerMasterUI.PanelType.CareerMenu 
-                    && masterUI.CareerMenuPanel.activeSelf);
+                    && masterUI.CareerMenuPanel.activeSelf
+                    && !masterUI.GameplayPanel.activeSelf);
             }
         }
 

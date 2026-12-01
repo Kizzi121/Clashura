@@ -8,10 +8,11 @@ namespace Clashura.AI.Career
 {
     /// <summary>
     /// Master coordinator for the Unified AI Career Mode screen.
-    /// Manages all 3 modular panels inside ONE single scene without scene reloads:
+    /// Manages all modular panels inside ONE single scene without scene reloads:
     /// - Panel 1: AI Career Menu (New Game, Continue, Confirmation Dialog)
     /// - Panel 2: Difficulty Selection (Better With AI: Easy, Medium, Hard)
     /// - Panel 3: 3v3 Versus Screen (Player Team vs permanent NOVA AI Team)
+    /// - Panel 4: 3v3 Gameplay Arena (Single unified panel dynamically configured from PlayerPrefs)
     /// </summary>
     public class AICareerMasterUI : MonoBehaviour
     {
@@ -19,7 +20,8 @@ namespace Clashura.AI.Career
         {
             CareerMenu = 0,
             DifficultySelect = 1,
-            AIVersus = 2
+            AIVersus = 2,
+            Gameplay = 3
         }
 
         private static AICareerMasterUI _instance;
@@ -40,11 +42,13 @@ namespace Clashura.AI.Career
         [SerializeField] private GameObject difficultySelectPanel;
         [SerializeField] private GameObject versusScreenPanel;
         [SerializeField] private GameObject confirmationModalPanel;
+        [SerializeField] private GameObject gameplayPanel;
 
         [Header("Sub-Controllers")]
         [SerializeField] private AICareerUI careerUI;
         [SerializeField] private BetterWithAIController difficultyUI;
         [SerializeField] private AIVSScreenController versusUI;
+        [SerializeField] private AIGameplayPanelController gameplayController;
 
         [Header("Header / Mode Badge")]
         [SerializeField] private TextMeshProUGUI masterModeBadge;
@@ -56,10 +60,20 @@ namespace Clashura.AI.Career
         public GameObject DifficultySelectPanel => difficultySelectPanel;
         public GameObject VersusScreenPanel => versusScreenPanel;
         public GameObject ConfirmationModalPanel => confirmationModalPanel;
+        public GameObject GameplayPanel => gameplayPanel;
 
         public AICareerUI CareerUI => careerUI;
         public BetterWithAIController DifficultyUI => difficultyUI;
         public AIVSScreenController VersusUI => versusUI;
+        public AIGameplayPanelController GameplayController => gameplayController;
+
+        // Backward compatibility accessors for existing tests/references
+        public GameObject GameplayEasyPanel => gameplayPanel;
+        public GameObject GameplayMediumPanel => gameplayPanel;
+        public GameObject GameplayHardPanel => gameplayPanel;
+        public AIGameplayPanelController GameplayEasyController => gameplayController;
+        public AIGameplayPanelController GameplayMediumController => gameplayController;
+        public AIGameplayPanelController GameplayHardController => gameplayController;
 
         private void Awake()
         {
@@ -85,17 +99,24 @@ namespace Clashura.AI.Career
             ShowCareerMenu();
         }
 
+        private void SetAllPanelsInactive()
+        {
+            if (careerMenuPanel != null) careerMenuPanel.SetActive(false);
+            if (difficultySelectPanel != null) difficultySelectPanel.SetActive(false);
+            if (versusScreenPanel != null) versusScreenPanel.SetActive(false);
+            if (confirmationModalPanel != null) confirmationModalPanel.SetActive(false);
+            if (gameplayPanel != null) gameplayPanel.SetActive(false);
+        }
+
         /// <summary>
         /// Activates Panel 1: AI Career Menu (New Game / Continue / Confirmation Dialog).
         /// </summary>
         public void ShowCareerMenu()
         {
             _currentPanel = PanelType.CareerMenu;
+            SetAllPanelsInactive();
 
             if (careerMenuPanel != null) careerMenuPanel.SetActive(true);
-            if (difficultySelectPanel != null) difficultySelectPanel.SetActive(false);
-            if (versusScreenPanel != null) versusScreenPanel.SetActive(false);
-            if (confirmationModalPanel != null) confirmationModalPanel.SetActive(false);
 
             if (careerUI != null)
             {
@@ -104,6 +125,7 @@ namespace Clashura.AI.Career
 
             if (masterModeBadge != null)
             {
+                masterModeBadge.transform.parent.gameObject.SetActive(true);
                 masterModeBadge.text = "AI CAREER · CAMPAIGN";
             }
 
@@ -116,11 +138,9 @@ namespace Clashura.AI.Career
         public void ShowDifficultySelection()
         {
             _currentPanel = PanelType.DifficultySelect;
+            SetAllPanelsInactive();
 
-            if (careerMenuPanel != null) careerMenuPanel.SetActive(false);
             if (difficultySelectPanel != null) difficultySelectPanel.SetActive(true);
-            if (versusScreenPanel != null) versusScreenPanel.SetActive(false);
-            if (confirmationModalPanel != null) confirmationModalPanel.SetActive(false);
 
             if (difficultyUI != null)
             {
@@ -129,6 +149,7 @@ namespace Clashura.AI.Career
 
             if (masterModeBadge != null)
             {
+                masterModeBadge.transform.parent.gameObject.SetActive(true);
                 masterModeBadge.text = "AI CAREER · DIFFICULTY";
             }
 
@@ -141,11 +162,9 @@ namespace Clashura.AI.Career
         public void ShowVersusScreen(AIDifficulty? difficulty = null)
         {
             _currentPanel = PanelType.AIVersus;
+            SetAllPanelsInactive();
 
-            if (careerMenuPanel != null) careerMenuPanel.SetActive(false);
-            if (difficultySelectPanel != null) difficultySelectPanel.SetActive(false);
             if (versusScreenPanel != null) versusScreenPanel.SetActive(true);
-            if (confirmationModalPanel != null) confirmationModalPanel.SetActive(false);
 
             if (difficulty.HasValue)
             {
@@ -159,11 +178,54 @@ namespace Clashura.AI.Career
 
             if (masterModeBadge != null)
             {
+                masterModeBadge.transform.parent.gameObject.SetActive(true);
                 masterModeBadge.text = "3v3 AI ARENA · SHOWDOWN";
             }
 
             Debug.Log($"[AICareerMasterUI] Seamlessly switched to Panel 3: 3v3 Versus Screen (Difficulty: {BetterWithAIState.SelectedDifficulty})");
         }
+
+        /// <summary>
+        /// Activates the SINGLE dedicated 3v3 Gameplay Arena Panel,
+        /// dynamically checking which difficulty was selected with the help of PlayerPrefs!
+        /// </summary>
+        public void ShowGameplay(AIDifficulty? difficulty = null)
+        {
+            _currentPanel = PanelType.Gameplay;
+            SetAllPanelsInactive();
+
+            if (gameplayPanel != null) gameplayPanel.SetActive(true);
+
+            AIDifficulty selectedDiff;
+            if (difficulty.HasValue)
+            {
+                selectedDiff = difficulty.Value;
+                PlayerPrefs.SetInt(BetterWithAIState.SelectedDifficultyPrefKey, (int)selectedDiff);
+                PlayerPrefs.Save();
+            }
+            else
+            {
+                // Authoritative requirement: check which one is selected with the help of PlayerPrefs!
+                int diffInt = PlayerPrefs.GetInt(BetterWithAIState.SelectedDifficultyPrefKey, (int)AIDifficulty.Medium);
+                selectedDiff = (AIDifficulty)Mathf.Clamp(diffInt, (int)AIDifficulty.Easy, (int)AIDifficulty.Hard);
+            }
+
+            if (gameplayController != null)
+            {
+                gameplayController.InitializeGameplay(selectedDiff);
+            }
+
+            if (masterModeBadge != null)
+            {
+                masterModeBadge.transform.parent.gameObject.SetActive(false);
+            }
+
+            Debug.Log($"[AICareerMasterUI] Seamlessly switched to Single Gameplay Arena Panel (Difficulty from PlayerPrefs: {selectedDiff})");
+        }
+
+        public void ShowGameplayEasy() => ShowGameplay(AIDifficulty.Easy);
+        public void ShowGameplayMedium() => ShowGameplay(AIDifficulty.Medium);
+        public void ShowGameplayHard() => ShowGameplay(AIDifficulty.Hard);
 
         /// <summary>
         /// Returns to Main Menu scene.

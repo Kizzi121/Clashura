@@ -365,14 +365,19 @@ namespace Clashura.Multiplayer
             // Allow 4.5 seconds for the full dramatic Versus (VS) matchup presentation and countdown
             yield return new WaitForSeconds(4.5f);
 
-            Debug.Log($"[MatchmakingManager] Both players connected! Loading gameplay scene: '{gameplaySceneName}'...");
-            if (Application.CanStreamedLevelBeLoaded(gameplaySceneName))
+            string targetScene = (EntryMode == MatchmakingEntryMode.CustomRooms) ? "PvP_BattleScene" : "RandomMatch_BattleScene";
+            Debug.Log($"[MatchmakingManager] Both players connected! Loading battle scene: '{targetScene}'...");
+            if (Application.CanStreamedLevelBeLoaded(targetScene))
+            {
+                SceneManager.LoadScene(targetScene);
+            }
+            else if (Application.CanStreamedLevelBeLoaded(gameplaySceneName))
             {
                 SceneManager.LoadScene(gameplaySceneName);
             }
             else
             {
-                Debug.LogWarning($"[MatchmakingManager] Gameplay scene '{gameplaySceneName}' not in Build Settings! Loading default arena.");
+                Debug.LogWarning($"[MatchmakingManager] Gameplay scene not in Build Settings! Loading default arena.");
                 SceneManager.LoadScene(0); // Return to default scene or current
             }
         }

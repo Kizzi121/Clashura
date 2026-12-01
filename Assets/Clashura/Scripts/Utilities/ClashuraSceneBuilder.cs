@@ -498,7 +498,9 @@ namespace Clashura.Utilities
             dRT.offsetMin = Vector2.zero;
             dRT.offsetMax = Vector2.zero;
             var descTmp = descObj.GetComponent<TextMeshProUGUI>();
+#pragma warning disable 0618
             descTmp.enableWordWrapping = true;
+#pragma warning restore 0618
             so.FindProperty("descriptionText").objectReferenceValue = descTmp;
 
             so.ApplyModifiedProperties();
