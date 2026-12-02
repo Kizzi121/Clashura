@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: sele_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_11
+  characterName: Selene Mist
   abilityId: sele_ab_02
   abilityName: Mist Veil
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: 7a55e9063c5a9124888ae6d3cd3615f9, type: 3}
-  description: Cloaks the team in moonlight shroud granting stealth.
+  description: Veils Selene in crimson-lunar mist absorbing 290 damage for 2 turns.
   abilityType: 2
-  cooldown: 8
+  cooldown: 4
+  baseDamage: 136
+  abilityPower: 142
+  abilityScoreValue: 86
+  attackPriority: 17
+  criticalChance: 0.2
+  criticalMultiplier: 1.5
+  energyCost: 60
+  counterColors: 02000000
+  counterDamageMultiplier: 1.31
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.15
+  specialEffect: 4
+  specialEffectValue: 290
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: MIST SHIELD
+    statusDescription: Veils Selene in crimson-lunar mist absorbing 290 damage for
+      2 turns.
+    targetSelf: 1
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_MistVeil
+  vfxReference: VFX_Red_BloodMoon

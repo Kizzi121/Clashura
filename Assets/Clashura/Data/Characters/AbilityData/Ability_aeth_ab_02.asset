@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: Ability_aeth_ab_02
   m_EditorClassIdentifier: 
+  characterId: extra_asset
+  characterName: Ability_aeth_ab_02
   abilityId: aeth_ab_02
   abilityName: Aegis Strike
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
   description: Shield bash that stuns all foes directly in front.
   abilityType: 1
-  cooldown: 3
+  cooldown: 3.5
+  baseDamage: 138
+  abilityPower: 144
+  abilityScoreValue: 80
+  attackPriority: 15
+  criticalChance: 0.17999999
+  criticalMultiplier: 1.48
+  energyCost: 60
+  counterColors: 02000000
+  counterDamageMultiplier: 1.27
+  weaknessColors: 00000000
+  resistanceColor: 1
+  resistanceValue: 0.14
+  specialEffect: 17
+  specialEffectValue: 0.22
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEFENSEBREAK
+    statusDescription: 
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Standard_Attack
+  vfxReference: VFX_Red_Impact

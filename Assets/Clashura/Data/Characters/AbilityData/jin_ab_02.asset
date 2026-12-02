@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: jin_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_15
+  characterName: Ronin Jin
   abilityId: jin_ab_02
   abilityName: Parry & Counter
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Deflects incoming frontal attacks with a riposte strike.
+  description: Crimson pommel strike seals an enemy technique for 2 turns.
   abilityType: 2
-  cooldown: 5
+  cooldown: 4
+  baseDamage: 118
+  abilityPower: 124
+  abilityScoreValue: 76
+  attackPriority: 15
+  criticalChance: 0.2
+  criticalMultiplier: 1.46
+  energyCost: 60
+  counterColors: 02000000
+  counterDamageMultiplier: 1.27
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.13
+  specialEffect: 9
+  specialEffectValue: 1
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: ABILITY LOCK
+    statusDescription: Crimson pommel strike seals an enemy technique for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: 2
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_CrimsonCounter
+  vfxReference: VFX_Red_KatanaSeal

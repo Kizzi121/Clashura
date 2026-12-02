@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: kael_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_07
+  characterName: Kaelen Voss
   abilityId: kael_ab_01
   abilityName: Runic Flurry
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Rapid multi-hit slashes infused with mystical force.
+  description: Runic blade flurry slices enemy aura and drains 65 Energy.
   abilityType: 1
   cooldown: 2
+  baseDamage: 150
+  abilityPower: 156
+  abilityScoreValue: 92
+  attackPriority: 18
+  criticalChance: 0.22
+  criticalMultiplier: 1.52
+  energyCost: 50
+  counterColors: 01000000
+  counterDamageMultiplier: 1.34
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.14
+  specialEffect: 13
+  specialEffectValue: 65
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: EN DRAIN -65
+    statusDescription: Runic blade flurry slices enemy aura and drains 65 Energy.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_RunicFlurry
+  vfxReference: VFX_Yellow_RuneSlice

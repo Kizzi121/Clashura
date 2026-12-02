@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: aeth_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_01
+  characterName: Aethelgard
   abilityId: aeth_ab_02
   abilityName: Aegis Strike
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Shield bash that stuns all foes directly in front.
+  description: Strikes with gilded shield while raising a 260 HP solar barrier for
+    2 turns.
   abilityType: 1
-  cooldown: 3
+  cooldown: 4
+  baseDamage: 108
+  abilityPower: 112
+  abilityScoreValue: 65
+  attackPriority: 10
+  criticalChance: 0.12
+  criticalMultiplier: 1.38
+  energyCost: 55
+  counterColors: 02000000
+  counterDamageMultiplier: 1.24
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.18
+  specialEffect: 4
+  specialEffectValue: 260
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: AEGIS SHIELD
+    statusDescription: Strikes with gilded shield while raising a 260 HP solar barrier
+      for 2 turns.
+    targetSelf: 1
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_AegisBash
+  vfxReference: VFX_Red_AegisWard

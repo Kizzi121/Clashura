@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: jin_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_15
+  characterName: Ronin Jin
   abilityId: jin_ab_01
   abilityName: Iaido Cut
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Instant draw strike with heightened critical chance.
+  description: Iaijutsu lightning draw cleaves armor, cutting Defense by 26% for
+    2 turns.
   abilityType: 1
   cooldown: 2
+  baseDamage: 156
+  abilityPower: 164
+  abilityScoreValue: 96
+  attackPriority: 21
+  criticalChance: 0.25
+  criticalMultiplier: 1.58
+  energyCost: 50
+  counterColors: 01000000
+  counterDamageMultiplier: 1.36
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.14
+  specialEffect: 17
+  specialEffectValue: 0.26
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEF BREAK
+    statusDescription: Iaijutsu lightning draw cleaves armor, cutting Defense by
+      26% for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_IaiDraw
+  vfxReference: VFX_Yellow_BladeFlash

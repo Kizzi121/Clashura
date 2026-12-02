@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: sele_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_11
+  characterName: Selene Mist
   abilityId: sele_ab_01
   abilityName: Moonlight Spark
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Discharges orbs of lunar magic soothing allies.
+  description: Moonlight Spark blurs enemy focus and increases opponent ability cooldowns.
   abilityType: 1
   cooldown: 2
+  baseDamage: 92
+  abilityPower: 96
+  abilityScoreValue: 62
+  attackPriority: 12
+  criticalChance: 0.16
+  criticalMultiplier: 1.4
+  energyCost: 40
+  counterColors: 01000000
+  counterDamageMultiplier: 1.23
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.12
+  specialEffect: 19
+  specialEffectValue: 2
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: CD +2s
+    statusDescription: Moonlight Spark blurs enemy focus and increases opponent ability
+      cooldowns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_MoonSpark
+  vfxReference: VFX_Yellow_Moonbeam

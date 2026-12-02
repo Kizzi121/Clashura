@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: ignis_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_10
+  characterName: Ignis Rex
   abilityId: ignis_ab_01
   abilityName: Flame Cleave
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: c431831de8de75945aa2dfccb67f4ef9, type: 3}
-  description: Broadsword sweep that ignites targets in blaze.
+  description: Flame Cleave ignites foes for 90 burn damage per turn over 2 turns.
   abilityType: 1
-  cooldown: 2.5
+  cooldown: 2
+  baseDamage: 104
+  abilityPower: 108
+  abilityScoreValue: 68
+  attackPriority: 12
+  criticalChance: 0.16
+  criticalMultiplier: 1.44
+  energyCost: 45
+  counterColors: 01000000
+  counterDamageMultiplier: 1.25
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.22
+  specialEffect: 16
+  specialEffectValue: 90
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: BURN DoT
+    statusDescription: Flame Cleave ignites foes for 90 burn damage per turn over
+      2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_FlameCleave
+  vfxReference: VFX_Yellow_SolarFlame

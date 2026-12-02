@@ -9,35 +9,52 @@ using UnityEditor.SceneManagement;
 using TMPro;
 using Clashura.Battle;
 using Clashura.Characters.Managers;
+using Clashura.UI.Responsive;
 
 namespace Clashura.Battle.Editor
 {
     /// <summary>
-    /// Automated Scene Builder that constructs all THREE complete and separate 2D battle scenes:
+    /// Premium Royal Fantasy 2D Battle Scene Builder for all THREE CLASHURA game modes:
     /// 1. PvP_BattleScene.unity (Player vs Player)
     /// 2. RandomMatch_BattleScene.unity (Random Match)
     /// 3. AI_BattleScene.unity (AI Battle)
-    /// 
-    /// Matches the exact Color Rumble battle design:
-    /// - Oceanic cyan / electric blue arena backdrop with horizontal energy lines.
-    /// - Top Combat HUD:
-    ///     * Centered framed Active Status Effect panel ("Active Status Effect" + "Damage +3 on next hit").
-    ///     * Left: Player name, Tempo: 12, HP bar with "HP: 100".
-    ///     * Right: Opponent name, Tempo: 12, HP bar with "HP: 100".
-    ///     * Mode badge & digital timer.
-    /// - Two large original 2D character sprites with procedural electric fist charging & luminous cyan orb ultimate VFX.
-    /// - Bottom Combat Deck:
-    ///     * Exactly 5 large buttons: ⚔️ ATK, 🛡️ DEF, ✨ SKILL, ⚡ ULTIMATE [RAGE BURST], 🔄 SWAP.
-    ///     * Bottom telemetry strip: Turn: 1, Pip: 12, horizontal Timer bar.
+    ///
+    /// Visual Design System:
+    /// - Color Palette: Deep Royal Purple, Dark Midnight Blue, Rich Metallic Gold, Glowing Cyan, Controlled Crimson.
+    /// - Battlefield: Painted 2D Royal Sanctum Cathedral Arena with seamless side wings + BattleArenaAtmosphere2D
+    ///   (drifting ethereal mist, swaying volumetric light rays, rising golden/cyan magical motes, arcane floor runes).
+    /// - Top HUD (Android SafeArea compliant):
+    ///     * Balanced Left (Player 1) & Right (Player 2 / AI) royal framed panels with real Hero Portrait Avatars,
+    ///       bold stylized typography, Points badges, smooth animated HP bars, and Energy bars.
+    ///     * Top-Center Mode Crest Ribbon + Ornate Circular Medallion Timer with Radial360 countdown ring & low-time glow
+    ///       + sleek connected Battle Status pill.
+    /// - Bottom Command Dock:
+    ///     * Integrated Rage Burst Arcane Bar flanked by TURN & PIP royal badges.
+    ///     * Exactly 5 large Android touch-friendly fantasy buttons with real Hero Ability Icons, gold borders,
+    ///       selection highlight rims, cooldown overlays, and Next-Hero Portrait on the SWAP button.
     /// </summary>
     public static class ClashuraBattleSceneBuilder
     {
         private const string BattleScenesDir = "Assets/Clashura/Scenes/Battle";
+        private const string BattleArtDir = "Assets/Clashura/Art/UI/Battle";
+        private const string BattleArtPath = "Assets/Clashura/Art/UI/Battle/BattleArena_RoyalSanctum.jpg";
+        private const string MainMenuArtDir = "Assets/Clashura/Art/UI/MainMenu";
+        private const string MultiplayerArtDir = "Assets/Clashura/Art/UI/Multiplayer";
+        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+
+        private static TMP_FontAsset _cachedFont;
+        private static TMP_FontAsset GetFont()
+        {
+            if (_cachedFont == null)
+                _cachedFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            return _cachedFont;
+        }
 
         [MenuItem("Clashura/Battle/Build All 3 Battle Scenes")]
         public static void BuildAllThreeBattleScenes()
         {
             EnsureDirectories();
+            EnsureBattleArtImportedAsSprite();
 
             BuildScene(BattleMode.PlayerVsPlayer, "PvP_BattleScene.unity");
             BuildScene(BattleMode.RandomMatch, "RandomMatch_BattleScene.unity");
@@ -45,7 +62,7 @@ namespace Clashura.Battle.Editor
 
             RegisterScenesInBuildSettings();
 
-            Debug.Log("<color=#00FFFF><b>[Clashura] Successfully built and registered all 3 Color Rumble 2D Battle Scenes!</b></color>");
+            Debug.Log("<color=#FBBF24><b>[Clashura] Successfully built all 3 Premium Royal Fantasy 2D Battle Scenes!</b></color>");
         }
 
         private static void EnsureDirectories()
@@ -57,51 +74,50 @@ namespace Clashura.Battle.Editor
             }
         }
 
+        private static void EnsureBattleArtImportedAsSprite()
+        {
+            if (!File.Exists(BattleArtPath)) return;
+            AssetDatabase.ImportAsset(BattleArtPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(BattleArtPath) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spritePixelsPerUnit = 100f;
+                importer.maxTextureSize = 2048;
+                importer.mipmapEnabled = false;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+        }
+
         private static void BuildScene(BattleMode mode, string sceneFileName)
         {
             string scenePath = Path.Combine(BattleScenesDir, sceneFileName).Replace("\\", "/");
-
-            // Create fresh scene
             var newScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // 1. Setup EventSystem
+            // 1. EventSystem
             var eventSystemGo = new GameObject("EventSystem");
             eventSystemGo.AddComponent<EventSystem>();
             eventSystemGo.AddComponent<StandaloneInputModule>();
 
-            // 2. Setup 2D Orthographic Camera (Color Rumble Teal/Cyan Background)
+            // 2. 2D Orthographic Camera (Deep Royal Midnight-Purple sky)
             var cameraGo = new GameObject("BattleCamera");
+            cameraGo.tag = "MainCamera";
             var cam = cameraGo.AddComponent<Camera>();
+            cameraGo.AddComponent<AudioListener>();
             cam.orthographic = true;
-            cam.orthographicSize = 6.3f;
+            cam.orthographicSize = 6.4f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.11f, 0.44f, 0.58f); // Color Rumble vibrant cyan sky
+            cam.backgroundColor = new Color(0.05f, 0.03f, 0.11f, 1f);
             cameraGo.transform.position = new Vector3(0f, 0.15f, -10f);
             var camController = cameraGo.AddComponent<ClashuraCameraController2D>();
 
-            // 3. Setup Color Rumble 2D Battlefield Arena
+            // 3. Royal Sanctum 2D Battlefield Arena + Animated Atmosphere
             var arenaRoot = new GameObject("Battlefield2D");
+            BuildRoyalSanctumBattlefield(arenaRoot.transform);
+            arenaRoot.AddComponent<BattleArenaAtmosphere2D>();
 
-            // Electric Cyan Arena Backdrop (extra wide so centering camera on -9.2 or +9.2 across any Android aspect ratio never exposes edges)
-            var arenaBackdrop = new GameObject("ArenaGroundBackdrop");
-            arenaBackdrop.transform.SetParent(arenaRoot.transform);
-            var groundSr = arenaBackdrop.AddComponent<SpriteRenderer>();
-            groundSr.sprite = CreateColorRumbleArenaSprite();
-            groundSr.sortingOrder = -10;
-            arenaBackdrop.transform.localScale = new Vector3(48f, 15f, 1f);
-            arenaBackdrop.transform.position = new Vector3(0f, 0.15f, 0f);
-
-            // Subtle glowing cyan floor baseline
-            var floorLine = new GameObject("ArenaFloorLine");
-            floorLine.transform.SetParent(arenaRoot.transform);
-            var lineSr = floorLine.AddComponent<SpriteRenderer>();
-            lineSr.sprite = CreateSoftShadowSprite();
-            lineSr.color = new Color(0.35f, 0.85f, 0.95f, 0.35f);
-            lineSr.sortingOrder = -8;
-            floorLine.transform.localScale = new Vector3(40f, 0.08f, 1f);
-            floorLine.transform.position = new Vector3(0f, -2.05f, 0f);
-
-            // Player and Opponent Character Entities (Far-Left & Far-Right Positions)
+            // Player 1 (Far-Left) and Player 2 (Far-Right) Character Entities (Original Uncropped 2D Sprites)
             var playerCharGo = new GameObject("PlayerCharacter_Active");
             playerCharGo.transform.SetParent(arenaRoot.transform);
             playerCharGo.transform.position = new Vector3(-9.2f, 0.55f, 0f);
@@ -116,27 +132,34 @@ namespace Clashura.Battle.Editor
             opponentSr.sortingOrder = 10;
             var opponentEntity = opponentCharGo.AddComponent<BattleCharacterEntity2D>();
 
-            // 4. Setup Canvas and Color Rumble Battle UI
+            // 4. Premium Fantasy Battle Canvas (Android Responsive + SafeArea)
             var canvasGo = new GameObject("BattleCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
             var battleUI = canvasGo.AddComponent<ClashuraBattleUI2D>();
 
-            // Construct Color Rumble UI Hierarchy
-            BuildColorRumbleUIHierarchy(canvasGo, battleUI, mode);
+            // SafeArea container inside Canvas
+            var safeAreaGo = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaHandler));
+            safeAreaGo.transform.SetParent(canvasGo.transform, false);
+            var saRt = safeAreaGo.GetComponent<RectTransform>();
+            saRt.anchorMin = Vector2.zero;
+            saRt.anchorMax = Vector2.one;
+            saRt.sizeDelta = Vector2.zero;
 
-            // 5. Setup Master Battle Engine & Dedicated Server Authority
+            BuildPremiumFantasyUIHierarchy(safeAreaGo, battleUI, mode);
+
+            // 5. Master Battle Engine & Dedicated Server Authority
             var engineGo = new GameObject("ClashuraBattleEngine2D");
             var engine = engineGo.AddComponent<ClashuraBattleEngine2D>();
             var serverAuth = engineGo.AddComponent<ClashuraBattleServerAuthority>();
 
-            // Wire serialized fields via SerializedObject
             var so = new SerializedObject(engine);
             so.FindProperty("battleMode").enumValueIndex = (int)mode;
             so.FindProperty("battleCamera").objectReferenceValue = camController;
@@ -145,7 +168,6 @@ namespace Clashura.Battle.Editor
             so.FindProperty("opponentEntity").objectReferenceValue = opponentEntity;
             so.FindProperty("serverAuthority").objectReferenceValue = serverAuth;
 
-            // Character Database
             var db = AssetDatabase.LoadAssetAtPath<CharacterDatabaseSO>("Assets/Clashura/Data/Characters/ScriptableObjects/CharacterDatabase.asset");
             if (db != null)
             {
@@ -153,240 +175,846 @@ namespace Clashura.Battle.Editor
             }
             so.ApplyModifiedProperties();
 
-            // Attach mode coordinator
             switch (mode)
             {
-                case BattleMode.PlayerVsPlayer:
-                    engineGo.AddComponent<PvPBattleCoordinator>();
-                    break;
-                case BattleMode.RandomMatch:
-                    engineGo.AddComponent<RandomMatchBattleCoordinator>();
-                    break;
-                case BattleMode.AIBattle:
-                    engineGo.AddComponent<AIBattleCoordinator>();
-                    break;
+                case BattleMode.PlayerVsPlayer: engineGo.AddComponent<PvPBattleCoordinator>(); break;
+                case BattleMode.RandomMatch: engineGo.AddComponent<RandomMatchBattleCoordinator>(); break;
+                case BattleMode.AIBattle: engineGo.AddComponent<AIBattleCoordinator>(); break;
             }
 
-            // Save Scene
             EditorSceneManager.SaveScene(newScene, scenePath);
-            Debug.Log($"[Clashura] Created Color Rumble 2D Battle Scene: {scenePath}");
+            Debug.Log($"[Clashura] Built Premium Royal Fantasy Battle Scene: {scenePath}");
         }
 
-        private static void BuildColorRumbleUIHierarchy(GameObject canvasGo, ClashuraBattleUI2D ui, BattleMode mode)
+        private static void BuildRoyalSanctumBattlefield(Transform arenaRoot)
+        {
+            Sprite arenaSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BattleArtPath);
+            if (arenaSprite == null)
+            {
+                arenaSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/CharSelect_Background.png");
+            }
+
+            if (arenaSprite != null)
+            {
+                float spriteW = arenaSprite.rect.width / arenaSprite.pixelsPerUnit;
+                float spriteH = arenaSprite.rect.height / arenaSprite.pixelsPerUnit;
+
+                // Target ~28.5 world units wide so the painted braziers & cyan runes frame both fighters cleanly without double-brazier seam
+                float desiredW = 28.5f;
+                float scale = desiredW / Mathf.Max(0.1f, spriteW);
+                float worldW = spriteW * scale;
+
+                // Main Centerpiece Arena Stage
+                var centerBg = new GameObject("ArenaBackdrop_Center");
+                centerBg.transform.SetParent(arenaRoot, false);
+                var srCenter = centerBg.AddComponent<SpriteRenderer>();
+                srCenter.sprite = arenaSprite;
+                srCenter.sortingOrder = -12;
+                srCenter.color = new Color(0.92f, 0.90f, 1.0f, 1f);
+                centerBg.transform.position = new Vector3(0f, 0.45f, 1f);
+                centerBg.transform.localScale = new Vector3(scale, scale, 1f);
+
+                // Seamless Mirrored Left Wing (visible when camera centers on far-left Player 1 on ultra-wide Android screens)
+                var leftWing = new GameObject("ArenaBackdrop_LeftWing");
+                leftWing.transform.SetParent(arenaRoot, false);
+                var srLeft = leftWing.AddComponent<SpriteRenderer>();
+                srLeft.sprite = arenaSprite;
+                srLeft.sortingOrder = -13;
+                srLeft.color = new Color(0.75f, 0.72f, 0.88f, 1f);
+                leftWing.transform.position = new Vector3(-worldW + 0.1f, 0.45f, 1.1f);
+                leftWing.transform.localScale = new Vector3(-scale, scale, 1f);
+
+                // Seamless Mirrored Right Wing (visible when camera centers on far-right Player 2)
+                var rightWing = new GameObject("ArenaBackdrop_RightWing");
+                rightWing.transform.SetParent(arenaRoot, false);
+                var srRight = rightWing.AddComponent<SpriteRenderer>();
+                srRight.sprite = arenaSprite;
+                srRight.sortingOrder = -13;
+                srRight.color = new Color(0.75f, 0.72f, 0.88f, 1f);
+                rightWing.transform.position = new Vector3(worldW - 0.1f, 0.45f, 1.1f);
+                rightWing.transform.localScale = new Vector3(-scale, scale, 1f);
+            }
+            else
+            {
+                // Fallback rich royal gradient
+                var fallbackBg = new GameObject("ArenaBackdrop_Fallback");
+                fallbackBg.transform.SetParent(arenaRoot, false);
+                var sr = fallbackBg.AddComponent<SpriteRenderer>();
+                sr.sprite = CreateRoyalBackdropFallbackSprite();
+                sr.sortingOrder = -12;
+                fallbackBg.transform.localScale = new Vector3(48f, 16f, 1f);
+                fallbackBg.transform.position = new Vector3(0f, 0.25f, 1f);
+            }
+
+            // Subtle dark vignette floor depth strip so Bottom Command Dock merges harmoniously with the arena stone floor
+            var floorGlow = new GameObject("ArenaFloorHorizonAccent");
+            floorGlow.transform.SetParent(arenaRoot, false);
+            var fgSr = floorGlow.AddComponent<SpriteRenderer>();
+            fgSr.sprite = GetOrCreateHorizontalGlowAsset("Arena_HorizonGlow.png");
+            fgSr.color = new Color(0.28f, 0.85f, 1.0f, 0.18f);
+            fgSr.sortingOrder = -9;
+            floorGlow.transform.position = new Vector3(0f, -2.05f, 0.4f);
+            floorGlow.transform.localScale = new Vector3(36f, 0.14f, 1f);
+        }
+
+        private static void BuildPremiumFantasyUIHierarchy(GameObject rootGo, ClashuraBattleUI2D ui, BattleMode mode)
         {
             var so = new SerializedObject(ui);
 
-            // =========================================================================
-            // TOP COMBAT HUD (Color Rumble Asymmetric Layout with Active Status Panel)
-            // =========================================================================
-            var topPanel = CreateUIPanel(canvasGo.transform, "TopHUDPanel", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(0f, 150f));
-            var topPanelImg = topPanel.AddComponent<Image>();
-            topPanelImg.color = new Color(0.03f, 0.08f, 0.14f, 0.88f);
+            // Load existing ornate sprites from the project
+            Sprite lobbyFrameSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MultiplayerArtDir}/UI_Multiplayer_Lobby_Frame.png");
+            Sprite cardFrameSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/UI_Card_Ability_Frame.png");
+            Sprite slotFrameSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/UI_Slot_Frame.png");
+            Sprite statTrackSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/UI_StatBar_Track.png");
+            Sprite hpTealSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/UI_StatBar_Fill_Teal.png");
+            Sprite hpRedSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/UI_StatBar_Fill_Red.png");
+            Sprite enBlueSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/UI_StatBar_Fill_Blue.png");
+            Sprite rageOrangeSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MainMenuArtDir}/UI_StatBar_Fill_Orange.png");
+            Sprite pillSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"{MultiplayerArtDir}/UI_Versus_Pill.png");
+            Sprite radialRingSpr = GetOrCreateRingAsset("UI_Timer_Ring.png", 128, 0.78f, 0.98f);
+            Sprite solidDiscSpr = GetOrCreateDiscAsset("UI_Timer_Disc.png", 128);
+            Sprite glowHaloSpr = GetOrCreateHaloAsset("UI_Timer_Halo.png", 128);
+            Sprite panelGradSpr = GetOrCreateGradientAsset("UI_Royal_PanelGrad.png", 32, 64, new Color(0.11f, 0.08f, 0.24f, 0.96f), new Color(0.05f, 0.06f, 0.14f, 0.97f));
+            Sprite headerFadeSpr = GetOrCreateGradientAsset("UI_Royal_HeaderFade.png", 16, 64, new Color(0.04f, 0.03f, 0.10f, 0.92f), new Color(0.04f, 0.03f, 0.10f, 0.0f));
 
-            // Mode Badge (Very top center)
-            var modeBadge = CreateText(topPanel.transform, "ModeBadge", $"[ {GetModeTitle(mode)} ]", 14, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(360f, 22f));
-            modeBadge.color = new Color(1f, 0.82f, 0.28f);
-            modeBadge.fontStyle = FontStyles.Bold;
+            // Color Palette Constants
+            Color royalGold = new Color(0.98f, 0.82f, 0.30f, 1f);
+            Color softGold = new Color(0.95f, 0.86f, 0.56f, 1f);
+            Color magicCyan = new Color(0.32f, 0.92f, 1.00f, 1f);
+            Color crimsonRed = new Color(1.00f, 0.38f, 0.44f, 1f);
+            Color deepRoyalBg = new Color(0.07f, 0.05f, 0.16f, 0.92f);
+
+            // =========================================================================
+            // 1. TOP COMBAT HUD HEADER (Connected Royal Gold & Midnight-Purple Bar)
+            // =========================================================================
+            var topHeader = CreatePanel(rootGo.transform, "TopHUDHeader", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 168f));
+            var topHeaderImg = topHeader.AddComponent<Image>();
+            topHeaderImg.sprite = headerFadeSpr;
+            topHeaderImg.raycastTarget = false;
+
+            // Ornamental Gold Connector Line spanning across the Top HUD behind the Timer Medallion
+            var topConnector = CreatePanel(topHeader.transform, "GoldConnectorBar", new Vector2(0.04f, 1f), new Vector2(0.96f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(0f, 3f));
+            var tcImg = topConnector.AddComponent<Image>();
+            tcImg.color = new Color(0.95f, 0.78f, 0.28f, 0.45f);
+
+            // -------------------------------------------------------------------------
+            // 1A. LEFT PLAYER 1 PANEL (Ornate Royal Frame + Avatar + Animated HP/EN)
+            // -------------------------------------------------------------------------
+            var p1Panel = CreatePanel(topHeader.transform, "Player1Panel", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -14f), new Vector2(720f, 134f));
+            var p1Bg = p1Panel.AddComponent<Image>();
+            p1Bg.sprite = panelGradSpr;
+            p1Bg.color = new Color(0.90f, 0.94f, 1.0f, 0.96f);
+            var p1Outline = p1Panel.AddComponent<Outline>();
+            p1Outline.effectColor = new Color(0.96f, 0.80f, 0.28f, 0.92f);
+            p1Outline.effectDistance = new Vector2(2.5f, -2.5f);
+            var p1Shadow = p1Panel.AddComponent<Shadow>();
+            p1Shadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            p1Shadow.effectDistance = new Vector2(0f, -6f);
+            so.FindProperty("playerPanelRoot").objectReferenceValue = p1Panel.GetComponent<RectTransform>();
+
+            // Cyan top accent strip on Player 1 panel
+            var p1Accent = CreatePanel(p1Panel.transform, "P1AccentStrip", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 4f));
+            p1Accent.AddComponent<Image>().color = magicCyan;
+
+            // Player 1 Ornate Avatar Portrait Box (Left)
+            var p1AvatarFrame = CreatePanel(p1Panel.transform, "P1AvatarFrame", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(104f, 104f));
+            var p1AvFrameImg = p1AvatarFrame.AddComponent<Image>();
+            p1AvFrameImg.sprite = slotFrameSpr != null ? slotFrameSpr : panelGradSpr;
+            p1AvFrameImg.color = new Color(0.10f, 0.14f, 0.28f, 1f);
+            var p1AvOut = p1AvatarFrame.AddComponent<Outline>();
+            p1AvOut.effectColor = magicCyan;
+            p1AvOut.effectDistance = new Vector2(2f, -2f);
+
+            var p1AvatarMask = CreatePanel(p1AvatarFrame.transform, "AvatarMask", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-10f, -10f));
+            p1AvatarMask.AddComponent<RectMask2D>();
+            var p1AvatarImgGo = CreatePanel(p1AvatarMask.transform, "AvatarImage", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var p1AvatarImg = p1AvatarImgGo.AddComponent<Image>();
+            p1AvatarImg.preserveAspect = true;
+            p1AvatarImg.color = new Color(0.3f, 0.6f, 0.8f, 0.35f);
+            so.FindProperty("playerAvatarImage").objectReferenceValue = p1AvatarImg;
+
+            // Player 1 Info Column (Right of Avatar: x=132..704)
+            var p1Name = CreateShadowText(p1Panel.transform, "P1Name", "PLAYER 1", 25, FontStyles.Bold, magicCyan, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(132f, -10f), new Vector2(250f, 32f));
+            p1Name.characterSpacing = 1.4f;
+            so.FindProperty("playerNameText").objectReferenceValue = p1Name;
+
+            var p1Char = CreateShadowText(p1Panel.transform, "P1Char", "Aethelgard · Vanguard", 17, FontStyles.Bold, softGold, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(132f, -40f), new Vector2(360f, 24f));
+            so.FindProperty("playerCharNameText").objectReferenceValue = p1Char;
+
+            // Player 1 Score / Points Royal Pill (Top-Right of P1 Panel)
+            var p1PtsPill = CreatePanel(p1Panel.transform, "P1PointsPill", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -12f), new Vector2(156f, 30f));
+            var p1PtsImg = p1PtsPill.AddComponent<Image>();
+            p1PtsImg.sprite = pillSpr;
+            p1PtsImg.type = pillSpr != null ? Image.Type.Sliced : Image.Type.Simple;
+            p1PtsImg.color = new Color(0.14f, 0.10f, 0.28f, 0.95f);
+            var p1PtsOut = p1PtsPill.AddComponent<Outline>();
+            p1PtsOut.effectColor = new Color(0.95f, 0.78f, 0.25f, 0.75f);
+            p1PtsOut.effectDistance = new Vector2(1.5f, -1.5f);
+            var p1PtsTxt = CreateShadowText(p1PtsPill.transform, "PointsText", "1,450 PTS", 15, FontStyles.Bold, royalGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            so.FindProperty("playerPointsText").objectReferenceValue = p1PtsTxt;
+
+            // Player 1 Smooth Health Bar
+            var (p1HpSlider, p1HpTxt) = CreateFantasyStatBar(p1Panel.transform, "P1HealthBar", new Vector2(132f, -72f), new Vector2(572f, 30f), statTrackSpr, hpTealSpr, new Color(0.12f, 0.88f, 0.58f, 1f), royalGold, "HP  1600 / 1600", 16, false);
+            so.FindProperty("playerHpSlider").objectReferenceValue = p1HpSlider;
+            so.FindProperty("playerHpText").objectReferenceValue = p1HpTxt;
+
+            // Player 1 Smooth Energy Bar
+            var (p1EnSlider, p1EnTxt) = CreateFantasyStatBar(p1Panel.transform, "P1EnergyBar", new Vector2(132f, -108f), new Vector2(572f, 18f), statTrackSpr, enBlueSpr, new Color(0.24f, 0.72f, 1.00f, 1f), new Color(0.32f, 0.88f, 1.0f, 0.75f), "EN  100 / 100", 13, false);
+            so.FindProperty("playerEnergySlider").objectReferenceValue = p1EnSlider;
+            so.FindProperty("playerEnergyText").objectReferenceValue = p1EnTxt;
+
+            // -------------------------------------------------------------------------
+            // 1B. RIGHT PLAYER 2 / AI PANEL (Mirrored Royal Frame + Avatar + HP/EN)
+            // -------------------------------------------------------------------------
+            var p2Panel = CreatePanel(topHeader.transform, "Player2Panel", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -14f), new Vector2(720f, 134f));
+            var p2Bg = p2Panel.AddComponent<Image>();
+            p2Bg.sprite = panelGradSpr;
+            p2Bg.color = new Color(1.0f, 0.90f, 0.94f, 0.96f);
+            var p2Outline = p2Panel.AddComponent<Outline>();
+            p2Outline.effectColor = new Color(0.96f, 0.80f, 0.28f, 0.92f);
+            p2Outline.effectDistance = new Vector2(2.5f, -2.5f);
+            var p2Shadow = p2Panel.AddComponent<Shadow>();
+            p2Shadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            p2Shadow.effectDistance = new Vector2(0f, -6f);
+            so.FindProperty("opponentPanelRoot").objectReferenceValue = p2Panel.GetComponent<RectTransform>();
+
+            // Crimson top accent strip on Player 2 panel
+            var p2Accent = CreatePanel(p2Panel.transform, "P2AccentStrip", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 4f));
+            p2Accent.AddComponent<Image>().color = crimsonRed;
+
+            // Player 2 Ornate Avatar Portrait Box (Right)
+            var p2AvatarFrame = CreatePanel(p2Panel.transform, "P2AvatarFrame", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(104f, 104f));
+            var p2AvFrameImg = p2AvatarFrame.AddComponent<Image>();
+            p2AvFrameImg.sprite = slotFrameSpr != null ? slotFrameSpr : panelGradSpr;
+            p2AvFrameImg.color = new Color(0.22f, 0.08f, 0.16f, 1f);
+            var p2AvOut = p2AvatarFrame.AddComponent<Outline>();
+            p2AvOut.effectColor = crimsonRed;
+            p2AvOut.effectDistance = new Vector2(2f, -2f);
+
+            var p2AvatarMask = CreatePanel(p2AvatarFrame.transform, "AvatarMask", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-10f, -10f));
+            p2AvatarMask.AddComponent<RectMask2D>();
+            var p2AvatarImgGo = CreatePanel(p2AvatarMask.transform, "AvatarImage", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var p2AvatarImg = p2AvatarImgGo.AddComponent<Image>();
+            p2AvatarImg.preserveAspect = true;
+            p2AvatarImg.color = new Color(0.8f, 0.3f, 0.4f, 0.35f);
+            so.FindProperty("opponentAvatarImage").objectReferenceValue = p2AvatarImg;
+
+            // Player 2 Info Column (Left of Avatar)
+            var p2Name = CreateShadowText(p2Panel.transform, "P2Name", mode == BattleMode.AIBattle ? "NOVA AI" : "PLAYER 2", 25, FontStyles.Bold, crimsonRed, TextAlignmentOptions.Right, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-132f, -10f), new Vector2(260f, 32f));
+            p2Name.characterSpacing = 1.4f;
+            so.FindProperty("opponentNameText").objectReferenceValue = p2Name;
+
+            var p2Char = CreateShadowText(p2Panel.transform, "P2Char", "Seraphina · Support", 17, FontStyles.Bold, softGold, TextAlignmentOptions.Right, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-132f, -40f), new Vector2(360f, 24f));
+            so.FindProperty("opponentCharNameText").objectReferenceValue = p2Char;
+
+            // Player 2 Score / Points Pill (Top-Left of P2 Panel)
+            var p2PtsPill = CreatePanel(p2Panel.transform, "P2PointsPill", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -12f), new Vector2(156f, 30f));
+            var p2PtsImg = p2PtsPill.AddComponent<Image>();
+            p2PtsImg.sprite = pillSpr;
+            p2PtsImg.type = pillSpr != null ? Image.Type.Sliced : Image.Type.Simple;
+            p2PtsImg.color = new Color(0.20f, 0.08f, 0.18f, 0.95f);
+            var p2PtsOut = p2PtsPill.AddComponent<Outline>();
+            p2PtsOut.effectColor = new Color(0.95f, 0.78f, 0.25f, 0.75f);
+            p2PtsOut.effectDistance = new Vector2(1.5f, -1.5f);
+            var p2PtsTxt = CreateShadowText(p2PtsPill.transform, "PointsText", "1,390 PTS", 15, FontStyles.Bold, royalGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            so.FindProperty("opponentPointsText").objectReferenceValue = p2PtsTxt;
+
+            // Player 2 Smooth Health Bar (Right-to-Left mirrored fill)
+            var (p2HpSlider, p2HpTxt) = CreateFantasyStatBar(p2Panel.transform, "P2HealthBar", new Vector2(16f, -72f), new Vector2(572f, 30f), statTrackSpr, hpRedSpr, new Color(0.96f, 0.28f, 0.34f, 1f), royalGold, "HP  950 / 950", 16, true);
+            so.FindProperty("opponentHpSlider").objectReferenceValue = p2HpSlider;
+            so.FindProperty("opponentHpText").objectReferenceValue = p2HpTxt;
+
+            // Player 2 Smooth Energy Bar
+            var (p2EnSlider, p2EnTxt) = CreateFantasyStatBar(p2Panel.transform, "P2EnergyBar", new Vector2(16f, -108f), new Vector2(572f, 18f), statTrackSpr, enBlueSpr, new Color(0.68f, 0.38f, 1.00f, 1f), new Color(0.85f, 0.50f, 1.0f, 0.75f), "EN  100 / 100", 13, true);
+            so.FindProperty("opponentEnergySlider").objectReferenceValue = p2EnSlider;
+            so.FindProperty("opponentEnergyText").objectReferenceValue = p2EnTxt;
+
+            // -------------------------------------------------------------------------
+            // 1C. TOP CENTER: MODE CREST + ORNATE CIRCULAR TIMER MEDALLION + STATUS PILL
+            // -------------------------------------------------------------------------
+            // Mode Crest Ribbon
+            var modeRibbon = CreatePanel(topHeader.transform, "ModeCrestRibbon", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(320f, 26f));
+            var mrImg = modeRibbon.AddComponent<Image>();
+            mrImg.color = new Color(0.09f, 0.05f, 0.20f, 0.94f);
+            var mrOut = modeRibbon.AddComponent<Outline>();
+            mrOut.effectColor = new Color(0.96f, 0.80f, 0.28f, 0.85f);
+            mrOut.effectDistance = new Vector2(1.5f, -1.5f);
+            var modeBadge = CreateShadowText(modeRibbon.transform, "ModeBadgeText", GetModeTitle(mode), 14, FontStyles.Bold, royalGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            modeBadge.characterSpacing = 2.0f;
             so.FindProperty("modeBadgeText").objectReferenceValue = modeBadge;
 
-            // -------------------------------------------------------------
-            // CENTER: Framed Active Status Effect Panel (Color Rumble Style)
-            // -------------------------------------------------------------
-            var statusPanelGo = CreateUIPanel(topPanel.transform, "ActiveStatusPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(490f, 66f));
-            var statusPanelImg = statusPanelGo.AddComponent<Image>();
-            statusPanelImg.color = new Color(0.05f, 0.15f, 0.25f, 0.95f);
-            
-            // Cyan border outline
-            var statusOutline = statusPanelGo.AddComponent<Outline>();
-            statusOutline.effectColor = new Color(0.35f, 0.88f, 0.98f, 0.95f);
-            statusOutline.effectDistance = new Vector2(2f, -2f);
+            // Ornate Circular Timer Medallion
+            var medallion = CreatePanel(topHeader.transform, "TimerMedallion", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -72f), new Vector2(98f, 98f));
+            so.FindProperty("timerMedallionRoot").objectReferenceValue = medallion.GetComponent<RectTransform>();
 
-            var statusHeader = CreateText(statusPanelGo.transform, "StatusHeader", "Active Status Effect", 13, TextAlignmentOptions.Center, new Vector2(0f, 0.55f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(-10f, 0f));
-            statusHeader.color = new Color(0.42f, 0.86f, 1f);
-            statusHeader.fontStyle = FontStyles.Bold;
+            // Ambient Glow Halo behind Medallion
+            var haloGo = CreatePanel(medallion.transform, "TimerGlowHalo", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(134f, 134f));
+            var haloImg = haloGo.AddComponent<Image>();
+            haloImg.sprite = glowHaloSpr;
+            haloImg.color = new Color(0.95f, 0.78f, 0.28f, 0.28f);
+            haloImg.raycastTarget = false;
+            so.FindProperty("timerRingGlowImage").objectReferenceValue = haloImg;
 
-            var statusMsg = CreateText(statusPanelGo.transform, "StatusText", "Damage +3 on next hit", 16, TextAlignmentOptions.Center, new Vector2(0f, 0f), new Vector2(1f, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(-10f, 0f));
-            statusMsg.color = Color.white;
-            statusMsg.fontStyle = FontStyles.Bold;
+            // Medallion Dark Royal Disc Backing
+            var discGo = CreatePanel(medallion.transform, "MedallionDisc", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var discImg = discGo.AddComponent<Image>();
+            discImg.sprite = solidDiscSpr;
+            discImg.color = new Color(0.06f, 0.04f, 0.15f, 0.98f);
 
-            so.FindProperty("activeStatusPanelRoot").objectReferenceValue = statusPanelGo;
-            so.FindProperty("activeStatusHeader").objectReferenceValue = statusHeader;
-            so.FindProperty("activeStatusText").objectReferenceValue = statusMsg;
+            // Outer Gold Decorative Ring
+            var goldRimGo = CreatePanel(medallion.transform, "GoldRim", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f));
+            var goldRimImg = goldRimGo.AddComponent<Image>();
+            goldRimImg.sprite = radialRingSpr;
+            goldRimImg.color = new Color(0.96f, 0.78f, 0.25f, 0.85f);
 
-            // Legacy banner mirror
-            so.FindProperty("statusBannerRoot").objectReferenceValue = statusPanelGo;
-            so.FindProperty("battleStatusBannerText").objectReferenceValue = statusMsg;
+            // Radial360 Animated Countdown Ring
+            var ringFillGo = CreatePanel(medallion.transform, "TimerRadialFill", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-8f, -8f));
+            var ringFillImg = ringFillGo.AddComponent<Image>();
+            ringFillImg.sprite = radialRingSpr;
+            ringFillImg.type = Image.Type.Filled;
+            ringFillImg.fillMethod = Image.FillMethod.Radial360;
+            ringFillImg.fillOrigin = (int)Image.Origin360.Top;
+            ringFillImg.fillClockwise = false;
+            ringFillImg.fillAmount = 1f;
+            ringFillImg.color = magicCyan;
+            so.FindProperty("timerRingFillImage").objectReferenceValue = ringFillImg;
 
-            // Center Digital Timer (Placed with clear spacing below Active Status panel)
-            var timerText = CreateText(topPanel.transform, "TimerText", "01:00", 22, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(180f, 26f));
-            timerText.color = new Color(1f, 0.9f, 0.35f);
-            timerText.fontStyle = FontStyles.Bold;
-            so.FindProperty("timerText").objectReferenceValue = timerText;
+            // Bold Digital Countdown Text inside Medallion
+            var timerTxt = CreateShadowText(medallion.transform, "TimerText", "01:00", 27, FontStyles.Bold, new Color(1f, 0.92f, 0.56f), TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(0f, 3f), Vector2.zero);
+            so.FindProperty("timerText").objectReferenceValue = timerTxt;
 
-            // -------------------------------------------------------------
-            // LEFT: Player Combatant Panel (LordGazer style)
-            // -------------------------------------------------------------
-            var pName = CreateText(topPanel.transform, "PlayerNameText", "LordGazer", 22, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -24f), new Vector2(360f, 30f));
-            pName.color = Color.white;
-            pName.fontStyle = FontStyles.Bold;
-            so.FindProperty("playerNameText").objectReferenceValue = pName;
+            var secLabel = CreateShadowText(medallion.transform, "TimerSub", "TIME", 10, FontStyles.Bold, new Color(0.75f, 0.85f, 1f, 0.8f), TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 15f), new Vector2(60f, 14f));
+            secLabel.characterSpacing = 1.8f;
 
-            var pTempo = CreateText(topPanel.transform, "PlayerTempoText", "Tempo: 12", 15, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -54f), new Vector2(300f, 22f));
-            pTempo.color = new Color(0.38f, 0.85f, 1f);
-            pTempo.fontStyle = FontStyles.Bold;
-            so.FindProperty("playerPointsText").objectReferenceValue = pTempo;
-
-            var pCharName = CreateText(topPanel.transform, "PlayerCharNameText", "Aethelgard (Active)", 14, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(160f, -54f), new Vector2(250f, 22f));
-            pCharName.color = new Color(0.85f, 0.95f, 1f, 0.8f);
-            so.FindProperty("playerCharNameText").objectReferenceValue = pCharName;
-
-            var pHpSlider = CreateColorRumbleHpSlider(topPanel.transform, "PlayerHpSlider", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 18f), new Vector2(430f, 28f), new Color(0.12f, 0.78f, 0.38f));
-            so.FindProperty("playerHpSlider").objectReferenceValue = pHpSlider;
-
-            var pHpText = CreateText(pHpSlider.transform, "PlayerHpText", "HP: 100", 15, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            pHpText.color = Color.white;
-            pHpText.fontStyle = FontStyles.Bold;
-            so.FindProperty("playerHpText").objectReferenceValue = pHpText;
-
-            // -------------------------------------------------------------
-            // RIGHT: Opponent Combatant Panel (AurumHornet style)
-            // -------------------------------------------------------------
-            var oName = CreateText(topPanel.transform, "OpponentNameText", "AurumHornet", 22, TextAlignmentOptions.Right, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -24f), new Vector2(360f, 30f));
-            oName.color = Color.white;
-            oName.fontStyle = FontStyles.Bold;
-            so.FindProperty("opponentNameText").objectReferenceValue = oName;
-
-            var oTempo = CreateText(topPanel.transform, "OpponentTempoText", "Tempo: 12", 15, TextAlignmentOptions.Right, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -54f), new Vector2(300f, 22f));
-            oTempo.color = new Color(0.38f, 0.85f, 1f);
-            oTempo.fontStyle = FontStyles.Bold;
-            so.FindProperty("opponentPointsText").objectReferenceValue = oTempo;
-
-            var oCharName = CreateText(topPanel.transform, "OpponentCharNameText", "Lyra Thorne (Active)", 14, TextAlignmentOptions.Right, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-160f, -54f), new Vector2(250f, 22f));
-            oCharName.color = new Color(1f, 0.85f, 0.85f, 0.8f);
-            so.FindProperty("opponentCharNameText").objectReferenceValue = oCharName;
-
-            var oHpSlider = CreateColorRumbleHpSlider(topPanel.transform, "OpponentHpSlider", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-40f, 18f), new Vector2(430f, 28f), new Color(0.12f, 0.78f, 0.38f));
-            so.FindProperty("opponentHpSlider").objectReferenceValue = oHpSlider;
-
-            var oHpText = CreateText(oHpSlider.transform, "OpponentHpText", "HP: 100", 15, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            oHpText.color = Color.white;
-            oHpText.fontStyle = FontStyles.Bold;
-            so.FindProperty("opponentHpText").objectReferenceValue = oHpText;
+            // Sleek Connected Status Pill right beneath Medallion (clear gap above character world nameplate!)
+            var statusPill = CreatePanel(topHeader.transform, "ActiveStatusPanel", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -124f), new Vector2(330f, 28f));
+            var spImg = statusPill.AddComponent<Image>();
+            spImg.color = new Color(0.08f, 0.05f, 0.20f, 0.95f);
+            var spOut = statusPill.AddComponent<Outline>();
+            spOut.effectColor = new Color(0.32f, 0.88f, 1.0f, 0.85f);
+            spOut.effectDistance = new Vector2(1.8f, -1.8f);
+            var statusTxt = CreateShadowText(statusPill.transform, "BattleStatusBanner", "Choose Your Ability", 16, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, new Vector2(0.04f, 0f), new Vector2(0.96f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            so.FindProperty("statusBannerRoot").objectReferenceValue = statusPill;
+            so.FindProperty("battleStatusBannerText").objectReferenceValue = statusTxt;
+            so.FindProperty("activeStatusPanelRoot").objectReferenceValue = statusPill;
+            so.FindProperty("activeStatusText").objectReferenceValue = statusTxt;
 
             // =========================================================================
-            // RAGE BURST ENERGY METER PANEL (Floating just above action deck)
+            // 2. BOTTOM ROYAL COMMAND DOCK (Integrated Rage Bar + 5 Premium Buttons)
             // =========================================================================
-            var ragePanel = CreateUIPanel(canvasGo.transform, "RageBurstPanel", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 275f), new Vector2(920f, 38f));
-            var ragePanelImg = ragePanel.AddComponent<Image>();
-            ragePanelImg.color = new Color(0.04f, 0.08f, 0.15f, 0.92f);
-            var rageOutline = ragePanel.AddComponent<Outline>();
-            rageOutline.effectColor = new Color(1f, 0.65f, 0.15f, 0.7f);
-            rageOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            var dockRoot = CreatePanel(rootGo.transform, "BottomCommandDock", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1780f, 248f));
+            var dockBg = dockRoot.AddComponent<Image>();
+            dockBg.sprite = panelGradSpr;
+            dockBg.color = new Color(0.88f, 0.85f, 1.0f, 0.96f);
+            var dockOut = dockRoot.AddComponent<Outline>();
+            dockOut.effectColor = new Color(0.96f, 0.80f, 0.28f, 0.92f);
+            dockOut.effectDistance = new Vector2(2.5f, -2.5f);
+            var dockShadow = dockRoot.AddComponent<Shadow>();
+            dockShadow.effectColor = new Color(0f, 0f, 0f, 0.80f);
+            dockShadow.effectDistance = new Vector2(0f, 6f);
+            so.FindProperty("bottomDeckRoot").objectReferenceValue = dockRoot.GetComponent<RectTransform>();
 
-            var rageSlider = CreateColorRumbleHpSlider(ragePanel.transform, "RageSlider", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-250f, -8f), new Color(1f, 0.62f, 0.12f));
+            // Ornamental Gold Top Trim on Command Dock
+            var dockTopTrim = CreatePanel(dockRoot.transform, "DockGoldTrim", new Vector2(0.02f, 1f), new Vector2(0.98f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 3f));
+            dockTopTrim.AddComponent<Image>().color = royalGold;
+
+            // -------------------------------------------------------------------------
+            // 2A. TOP TELEMETRY & RAGE BURST ARCANE METER STRIP (Inside Dock Top)
+            // -------------------------------------------------------------------------
+            var telemetryStrip = CreatePanel(dockRoot.transform, "DockTelemetryStrip", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(-40f, 40f));
+
+            // Turn Royal Badge (Left)
+            var turnBadge = CreatePanel(telemetryStrip.transform, "TurnBadge", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(160f, 34f));
+            turnBadge.AddComponent<Image>().color = new Color(0.14f, 0.09f, 0.28f, 0.95f);
+            var tbOut = turnBadge.AddComponent<Outline>();
+            tbOut.effectColor = royalGold;
+            tbOut.effectDistance = new Vector2(1.5f, -1.5f);
+            var turnTxt = CreateShadowText(turnBadge.transform, "TurnText", "Turn: 1", 18, FontStyles.Bold, royalGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            so.FindProperty("turnText").objectReferenceValue = turnTxt;
+
+            // Pip Royal Badge (Right)
+            var pipBadge = CreatePanel(telemetryStrip.transform, "PipBadge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(160f, 34f));
+            pipBadge.AddComponent<Image>().color = new Color(0.10f, 0.14f, 0.30f, 0.95f);
+            var pbOut = pipBadge.AddComponent<Outline>();
+            pbOut.effectColor = magicCyan;
+            pbOut.effectDistance = new Vector2(1.5f, -1.5f);
+            var pipTxt = CreateShadowText(pipBadge.transform, "PipsText", "Pip:12", 18, FontStyles.Bold, magicCyan, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            so.FindProperty("pipsText").objectReferenceValue = pipTxt;
+
+            // Center Rage Burst Arcane Progress Bar
+            var rageRoot = CreatePanel(telemetryStrip.transform, "RageBurstBar", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1180f, 30f));
+            var rageBgImg = rageRoot.AddComponent<Image>();
+            rageBgImg.sprite = statTrackSpr;
+            rageBgImg.color = new Color(0.06f, 0.04f, 0.14f, 0.98f);
+            var rageOut = rageRoot.AddComponent<Outline>();
+            rageOut.effectColor = royalGold;
+            rageOut.effectDistance = new Vector2(1.8f, -1.8f);
+
+            var rageSlider = rageRoot.AddComponent<Slider>();
+            rageSlider.minValue = 0f; rageSlider.maxValue = 1f; rageSlider.value = 0f;
+            rageSlider.interactable = false;
+
+            var rageFillArea = CreatePanel(rageRoot.transform, "FillArea", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-6f, -6f));
+            var rageFillGo = CreatePanel(rageFillArea.transform, "Fill", Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            var rageFillImg = rageFillGo.AddComponent<Image>();
+            rageFillImg.sprite = rageOrangeSpr;
+            rageFillImg.color = new Color(1.0f, 0.72f, 0.16f, 1f);
+            rageSlider.fillRect = rageFillGo.GetComponent<RectTransform>();
             so.FindProperty("rageBurstSlider").objectReferenceValue = rageSlider;
 
-            var ragePercent = CreateText(rageSlider.transform, "RagePercentText", "0%", 15, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            ragePercent.fontStyle = FontStyles.Bold;
-            so.FindProperty("rageBurstPercentText").objectReferenceValue = ragePercent;
+            var ragePercentTxt = CreateShadowText(rageRoot.transform, "RagePercent", "RAGE BURST  0%", 16, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            ragePercentTxt.characterSpacing = 1.5f;
+            so.FindProperty("rageBurstPercentText").objectReferenceValue = ragePercentTxt;
 
-            var rageStatus = CreateText(ragePanel.transform, "RageStatusText", "HITS: 0/4 | RAGE: 0%", 15, TextAlignmentOptions.Right, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-15f, 0f), new Vector2(300f, 28f));
-            rageStatus.color = new Color(1f, 0.85f, 0.45f);
-            rageStatus.fontStyle = FontStyles.Bold;
-            so.FindProperty("rageBurstStatusText").objectReferenceValue = rageStatus;
+            var rageStatusTxt = CreateShadowText(rageRoot.transform, "RageHitsStatus", "HITS: 0/4", 15, FontStyles.Bold, royalGold, TextAlignmentOptions.Right, new Vector2(0.75f, 0f), new Vector2(0.98f, 1f), new Vector2(1f, 0.5f), Vector2.zero, Vector2.zero);
+            so.FindProperty("rageBurstStatusText").objectReferenceValue = rageStatusTxt;
 
-            // =========================================================================
-            // BOTTOM COMBAT DECK PANEL (Enlarged 5 Action Buttons + Telemetry)
-            // =========================================================================
-            var bottomPanel = CreateUIPanel(canvasGo.transform, "BottomCombatDeck", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 15f), new Vector2(1680f, 250f));
-            var bottomPanelImg = bottomPanel.AddComponent<Image>();
-            bottomPanelImg.color = new Color(0.03f, 0.08f, 0.14f, 0.95f);
-            var bottomOutline = bottomPanel.AddComponent<Outline>();
-            bottomOutline.effectColor = new Color(0.2f, 0.6f, 0.85f, 0.55f);
-            bottomOutline.effectDistance = new Vector2(2f, -2f);
-
-            // Container for 5 Large Buttons (Enlarged for thumb accessibility)
-            var buttonsContainer = CreateUIPanel(bottomPanel.transform, "ButtonsRow", new Vector2(0f, 0.22f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-28f, -12f));
-            var hlg = buttonsContainer.AddComponent<HorizontalLayoutGroup>();
+            // -------------------------------------------------------------------------
+            // 2B. EXACTLY 5 LARGE FANTASY ACTION BUTTONS (With Real Icons & Glow)
+            // -------------------------------------------------------------------------
+            var buttonsRow = CreatePanel(dockRoot.transform, "CombatButtonsRow", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(-40f, 174f));
+            var hlg = buttonsRow.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 20f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            // Button 1: [1] ⚔️ ATK (Aegis Strike)
-            var b1 = CreateColorRumbleCombatButton(buttonsContainer.transform, "Btn_Ability1", "[1] ⚔️ ATK\nAegis Strike", new Color(0.12f, 0.45f, 0.78f), out var t1, out var cdO1, out var cdT1);
+            // Button 1: Ability 1 (Royal Sapphire & Gold)
+            CreatePremiumAbilityButton(buttonsRow.transform, "BtnAbility1", "Dawn's Bastion", "STRIKE",
+                new Color(0.10f, 0.24f, 0.52f, 0.96f), new Color(0.06f, 0.12f, 0.30f, 0.98f), magicCyan, cardFrameSpr, slotFrameSpr,
+                out Button b1, out Image b1Icon, out TextMeshProUGUI b1Name, out Image b1Cd, out TextMeshProUGUI b1CdTxt, out GameObject b1Hl);
             so.FindProperty("btnAbility1").objectReferenceValue = b1;
-            so.FindProperty("ab1NameText").objectReferenceValue = t1;
-            so.FindProperty("ab1CdOverlay").objectReferenceValue = cdO1;
-            so.FindProperty("ab1CdText").objectReferenceValue = cdT1;
+            so.FindProperty("ab1IconImage").objectReferenceValue = b1Icon;
+            so.FindProperty("ab1NameText").objectReferenceValue = b1Name;
+            so.FindProperty("ab1CdOverlay").objectReferenceValue = b1Cd;
+            so.FindProperty("ab1CdText").objectReferenceValue = b1CdTxt;
+            so.FindProperty("ab1SelectedHighlight").objectReferenceValue = b1Hl;
 
-            // Button 2: [2] 🛡️ DEF (Dawn's Bastion)
-            var b2 = CreateColorRumbleCombatButton(buttonsContainer.transform, "Btn_Ability2", "[2] 🛡️ DEF\nDawn's Bastion", new Color(0.12f, 0.58f, 0.54f), out var t2, out var cdO2, out var cdT2);
+            // Button 2: Ability 2 (Arcane Teal-Indigo & Gold)
+            CreatePremiumAbilityButton(buttonsRow.transform, "BtnAbility2", "Aegis Strike", "SKILL",
+                new Color(0.08f, 0.36f, 0.38f, 0.96f), new Color(0.04f, 0.18f, 0.22f, 0.98f), new Color(0.26f, 0.95f, 0.78f, 1f), cardFrameSpr, slotFrameSpr,
+                out Button b2, out Image b2Icon, out TextMeshProUGUI b2Name, out Image b2Cd, out TextMeshProUGUI b2CdTxt, out GameObject b2Hl);
             so.FindProperty("btnAbility2").objectReferenceValue = b2;
-            so.FindProperty("ab2NameText").objectReferenceValue = t2;
-            so.FindProperty("ab2CdOverlay").objectReferenceValue = cdO2;
-            so.FindProperty("ab2CdText").objectReferenceValue = cdT2;
+            so.FindProperty("ab2IconImage").objectReferenceValue = b2Icon;
+            so.FindProperty("ab2NameText").objectReferenceValue = b2Name;
+            so.FindProperty("ab2CdOverlay").objectReferenceValue = b2Cd;
+            so.FindProperty("ab2CdText").objectReferenceValue = b2CdTxt;
+            so.FindProperty("ab2SelectedHighlight").objectReferenceValue = b2Hl;
 
-            // Button 3: [3] ✨ SKILL (Solar Shock)
-            var b3 = CreateColorRumbleCombatButton(buttonsContainer.transform, "Btn_Ability3", "[3] ✨ SKILL\nSolar Shock", new Color(0.72f, 0.42f, 0.14f), out var t3, out var cdO3, out var cdT3);
+            // Button 3: Ability 3 (Molten Amber-Bronze & Gold — Ranged/Arcane)
+            CreatePremiumAbilityButton(buttonsRow.transform, "BtnAbility3", "Solar Radiance", "ARCANE",
+                new Color(0.48f, 0.24f, 0.10f, 0.96f), new Color(0.24f, 0.10f, 0.06f, 0.98f), new Color(1.0f, 0.72f, 0.25f, 1f), cardFrameSpr, slotFrameSpr,
+                out Button b3, out Image b3Icon, out TextMeshProUGUI b3Name, out Image b3Cd, out TextMeshProUGUI b3CdTxt, out GameObject b3Hl);
             so.FindProperty("btnAbility3").objectReferenceValue = b3;
-            so.FindProperty("ab3NameText").objectReferenceValue = t3;
-            so.FindProperty("ab3CdOverlay").objectReferenceValue = cdO3;
-            so.FindProperty("ab3CdText").objectReferenceValue = cdT3;
+            so.FindProperty("ab3IconImage").objectReferenceValue = b3Icon;
+            so.FindProperty("ab3NameText").objectReferenceValue = b3Name;
+            so.FindProperty("ab3CdOverlay").objectReferenceValue = b3Cd;
+            so.FindProperty("ab3CdText").objectReferenceValue = b3CdTxt;
+            so.FindProperty("ab3SelectedHighlight").objectReferenceValue = b3Hl;
 
-            // Button 4: [4] ⚡ ULTIMATE (RAGE BURST)
-            var b4 = CreateColorRumbleUltimateButton(buttonsContainer.transform, "Btn_Ability4_RageBurst", "[4] ⚡ ULTIMATE\nRAGE BURST", new Color(0.78f, 0.14f, 0.22f), out var t4, out var lockO, out var lockT, out var glow, out var cdO4, out var cdT4);
+            // Button 4: RAGE BURST (Royal Gold & Radiant Violet Ultimate)
+            CreatePremiumAbilityButton(buttonsRow.transform, "BtnAbility4", "RAGE BURST", "ULTIMATE",
+                new Color(0.36f, 0.16f, 0.56f, 0.96f), new Color(0.18f, 0.08f, 0.30f, 0.98f), royalGold, cardFrameSpr, slotFrameSpr,
+                out Button b4, out Image b4Icon, out TextMeshProUGUI b4Name, out Image b4Cd, out TextMeshProUGUI b4CdTxt, out GameObject b4Hl);
             so.FindProperty("btnAbility4").objectReferenceValue = b4;
-            so.FindProperty("ab4NameText").objectReferenceValue = t4;
-            so.FindProperty("ab4LockOverlay").objectReferenceValue = lockO;
-            so.FindProperty("ab4LockText").objectReferenceValue = lockT;
-            so.FindProperty("ab4GlowEffect").objectReferenceValue = glow;
-            so.FindProperty("ab4CdOverlay").objectReferenceValue = cdO4;
-            so.FindProperty("ab4CdText").objectReferenceValue = cdT4;
+            so.FindProperty("ab4IconImage").objectReferenceValue = b4Icon;
+            so.FindProperty("ab4NameText").objectReferenceValue = b4Name;
+            so.FindProperty("ab4CdOverlay").objectReferenceValue = b4Cd;
+            so.FindProperty("ab4CdText").objectReferenceValue = b4CdTxt;
+            so.FindProperty("ab4SelectedHighlight").objectReferenceValue = b4Hl;
 
-            // Button 5: [SPACE] 🔄 SWAP (Rotate Hero)
-            var b5 = CreateColorRumbleSwapButton(buttonsContainer.transform, "Btn_Swap", "[SPACE] 🔄 SWAP", out var swapLabel, out var swapPreview);
-            so.FindProperty("btnSwap").objectReferenceValue = b5;
-            so.FindProperty("swapLabelText").objectReferenceValue = swapLabel;
-            so.FindProperty("swapNextHeroText").objectReferenceValue = swapPreview;
+            // Rage Burst Unlock Luminous Glow Rim (crisp border glow without washing out text)
+            var ab4Glow = CreatePanel(b4.transform, "UltimateUnlockGlow", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f));
+            var ab4GlowImg = ab4Glow.AddComponent<Image>();
+            ab4GlowImg.color = new Color(1.0f, 0.85f, 0.25f, 0.05f);
+            ab4GlowImg.raycastTarget = false;
+            var ab4GlowOut = ab4Glow.AddComponent<Outline>();
+            ab4GlowOut.effectColor = royalGold;
+            ab4GlowOut.effectDistance = new Vector2(4.5f, -4.5f);
+            ab4Glow.SetActive(false);
+            so.FindProperty("ab4GlowEffect").objectReferenceValue = ab4Glow;
 
-            // -------------------------------------------------------------
-            // BOTTOM TELEMETRY STRIP (Turn: 1 | Pip: 12 | Timer: [Bar])
-            // -------------------------------------------------------------
-            var telemetryStrip = CreateUIPanel(bottomPanel.transform, "TelemetryStrip", new Vector2(0f, 0f), new Vector2(1f, 0.22f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(-28f, 0f));
+            // Rage Burst Readable Lock Veil (cleanly covers lower text with crisp progress badge)
+            var ab4Lock = CreatePanel(b4.transform, "RageLockOverlay", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var ab4LockImg = ab4Lock.AddComponent<Image>();
+            ab4LockImg.color = new Color(0.05f, 0.03f, 0.12f, 0.68f);
+            var lockBadge = CreatePanel(ab4Lock.transform, "LockBadgePill", new Vector2(0.5f, 0.21f), new Vector2(0.5f, 0.21f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(236f, 48f));
+            lockBadge.AddComponent<Image>().color = new Color(0.20f, 0.04f, 0.10f, 0.98f);
+            var lbOut = lockBadge.AddComponent<Outline>();
+            lbOut.effectColor = crimsonRed;
+            lbOut.effectDistance = new Vector2(1.8f, -1.8f);
+            var ab4LockTxt = CreateShadowText(lockBadge.transform, "LockText", "LOCKED · 0%", 17, FontStyles.Bold, new Color(1f, 0.76f, 0.76f), TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            so.FindProperty("ab4LockOverlay").objectReferenceValue = ab4Lock;
+            so.FindProperty("ab4LockText").objectReferenceValue = ab4LockTxt;
 
-            // Left: Turn: 1
-            var turnTmp = CreateText(telemetryStrip.transform, "TurnText", "Turn: 1", 20, TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(160f, 30f));
-            turnTmp.color = Color.white;
-            turnTmp.fontStyle = FontStyles.Bold;
-            so.FindProperty("turnText").objectReferenceValue = turnTmp;
-
-            // Center: Pip: 12
-            var pipsTmp = CreateText(telemetryStrip.transform, "PipsText", "Pip: 12", 20, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 30f));
-            pipsTmp.color = new Color(0.38f, 0.88f, 1f);
-            pipsTmp.fontStyle = FontStyles.Bold;
-            so.FindProperty("pipsText").objectReferenceValue = pipsTmp;
-
-            // Right: Timer: [Progress Bar]
-            var timerLabel = CreateText(telemetryStrip.transform, "TimerBarLabel", "Timer:", 17, TextAlignmentOptions.Right, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-420f, 0f), new Vector2(100f, 28f));
-            timerLabel.color = new Color(0.85f, 0.9f, 0.95f);
-            timerLabel.fontStyle = FontStyles.Bold;
-
-            var timerSlider = CreateColorRumbleHpSlider(telemetryStrip.transform, "TimerBarSlider", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(390f, 24f), new Color(0.2f, 0.85f, 0.95f));
-            so.FindProperty("timerBarSlider").objectReferenceValue = timerSlider;
+            // Button 5: SWAP (Distinct Royal Amethyst-Gold Frame with Next Hero Portrait)
+            CreatePremiumSwapButton(buttonsRow.transform, slotFrameSpr, royalGold,
+                out Button bSwap, out Image swapPortrait, out TextMeshProUGUI swapLbl, out TextMeshProUGUI swapNext);
+            so.FindProperty("btnSwap").objectReferenceValue = bSwap;
+            so.FindProperty("swapNextPortraitImage").objectReferenceValue = swapPortrait;
+            so.FindProperty("swapLabelText").objectReferenceValue = swapLbl;
+            so.FindProperty("swapNextHeroText").objectReferenceValue = swapNext;
 
             // =========================================================================
-            // MATCH RESULT MODAL
+            // 3. PREMIUM ROYAL VICTORY / DEFEAT RESULT MODAL
             // =========================================================================
-            var resultModal = CreateResultModal(canvasGo.transform, out var resTitle, out var resSub, out var resCont, out var resRem);
-            so.FindProperty("resultModalRoot").objectReferenceValue = resultModal;
+            var modalRoot = CreatePanel(rootGo.transform, "BattleResultModal", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            modalRoot.AddComponent<Image>().color = new Color(0.03f, 0.02f, 0.08f, 0.82f);
+
+            var modalCard = CreatePanel(modalRoot.transform, "ResultCard", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 390f));
+            var mcImg = modalCard.AddComponent<Image>();
+            mcImg.sprite = lobbyFrameSpr != null ? lobbyFrameSpr : panelGradSpr;
+            mcImg.type = lobbyFrameSpr != null ? Image.Type.Sliced : Image.Type.Simple;
+            mcImg.color = Color.white;
+            var mcOut = modalCard.AddComponent<Outline>();
+            mcOut.effectColor = royalGold;
+            mcOut.effectDistance = new Vector2(3f, -3f);
+
+            var resTitle = CreateShadowText(modalCard.transform, "ResultTitle", "VICTORY!", 54, FontStyles.Bold, royalGold, TextAlignmentOptions.Center, new Vector2(0.05f, 0.60f), new Vector2(0.95f, 0.90f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            resTitle.characterSpacing = 3f;
+            var resSub = CreateShadowText(modalCard.transform, "ResultSubtitle", "You conquered the Royal Sanctum!", 22, FontStyles.Bold, new Color(0.90f, 0.94f, 1f), TextAlignmentOptions.Center, new Vector2(0.08f, 0.36f), new Vector2(0.92f, 0.58f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+
+            var rematchBtn = CreateResultButton(modalCard.transform, "BtnRematch", "REMATCH", new Vector2(-150f, -110f), new Color(0.10f, 0.58f, 0.44f), royalGold);
+            var menuBtn = CreateResultButton(modalCard.transform, "BtnMainMenu", "MAIN MENU", new Vector2(150f, -110f), new Color(0.18f, 0.32f, 0.68f), royalGold);
+
+            modalRoot.SetActive(false);
+            so.FindProperty("resultModalRoot").objectReferenceValue = modalRoot;
             so.FindProperty("resultTitleText").objectReferenceValue = resTitle;
             so.FindProperty("resultSubtitleText").objectReferenceValue = resSub;
-            so.FindProperty("resultContinueButton").objectReferenceValue = resCont;
-            so.FindProperty("resultRematchButton").objectReferenceValue = resRem;
+            so.FindProperty("resultRematchButton").objectReferenceValue = rematchBtn;
+            so.FindProperty("resultContinueButton").objectReferenceValue = menuBtn;
 
             so.ApplyModifiedProperties();
+        }
+
+        private static (Slider slider, TextMeshProUGUI label) CreateFantasyStatBar(
+            Transform parent, string name, Vector2 pos, Vector2 size,
+            Sprite trackSpr, Sprite fillSpr, Color fillColor, Color borderColor,
+            string defaultText, int fontSize, bool rightToLeft)
+        {
+            var barGo = CreatePanel(parent, name, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), pos, size);
+            var trackImg = barGo.AddComponent<Image>();
+            trackImg.sprite = trackSpr;
+            trackImg.type = trackSpr != null ? Image.Type.Sliced : Image.Type.Simple;
+            trackImg.color = new Color(0.04f, 0.03f, 0.10f, 0.96f);
+
+            var outline = barGo.AddComponent<Outline>();
+            outline.effectColor = borderColor;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            var slider = barGo.AddComponent<Slider>();
+            slider.minValue = 0f; slider.maxValue = 100f; slider.value = 100f;
+            slider.interactable = false;
+            slider.direction = rightToLeft ? Slider.Direction.RightToLeft : Slider.Direction.LeftToRight;
+
+            var fillArea = CreatePanel(barGo.transform, "FillArea", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-4f, -4f));
+            var fillGo = CreatePanel(fillArea.transform, "Fill", Vector2.zero, Vector2.one, new Vector2(rightToLeft ? 1f : 0f, 0.5f), Vector2.zero, Vector2.zero);
+            var fillImg = fillGo.AddComponent<Image>();
+            fillImg.sprite = fillSpr;
+            fillImg.type = fillSpr != null ? Image.Type.Sliced : Image.Type.Simple;
+            fillImg.color = fillColor;
+            slider.fillRect = fillGo.GetComponent<RectTransform>();
+
+            // Subtle glossy top highlight inside bar
+            var gloss = CreatePanel(barGo.transform, "TopGloss", new Vector2(0f, 0.55f), new Vector2(1f, 0.95f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(-4f, 0f));
+            var glossImg = gloss.AddComponent<Image>();
+            glossImg.color = new Color(1f, 1f, 1f, 0.14f);
+            glossImg.raycastTarget = false;
+
+            var txt = CreateShadowText(barGo.transform, "BarText", defaultText, fontSize, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            return (slider, txt);
+        }
+
+        private static void CreatePremiumAbilityButton(
+            Transform parent, string name, string defaultAbilityName, string typeTag,
+            Color topGradCol, Color botGradCol, Color accentCol, Sprite cardFrameSpr, Sprite slotFrameSpr,
+            out Button button, out Image iconImage, out TextMeshProUGUI nameText,
+            out Image cdOverlay, out TextMeshProUGUI cdText, out GameObject selectedHighlight)
+        {
+            var btnGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline), typeof(Shadow));
+            btnGo.transform.SetParent(parent, false);
+
+            var bgImg = btnGo.GetComponent<Image>();
+            bgImg.sprite = GetOrCreateGradientAsset($"UI_Grad_{name}.png", 32, 64, topGradCol, botGradCol);
+            bgImg.color = Color.white;
+
+            var outline = btnGo.GetComponent<Outline>();
+            outline.effectColor = new Color(0.96f, 0.80f, 0.28f, 0.90f);
+            outline.effectDistance = new Vector2(2.2f, -2.2f);
+
+            var shadow = btnGo.GetComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            shadow.effectDistance = new Vector2(0f, -5f);
+
+            button = btnGo.GetComponent<Button>();
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.12f, 1.12f, 1.15f, 1f);
+            colors.pressedColor = new Color(0.84f, 0.84f, 0.92f, 1f);
+            colors.disabledColor = new Color(0.55f, 0.52f, 0.62f, 0.85f);
+            button.colors = colors;
+
+            // Top glowing accent strip matching ability category
+            var accentStrip = CreatePanel(btnGo.transform, "AccentStrip", new Vector2(0.06f, 1f), new Vector2(0.94f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(0f, 4f));
+            var asImg = accentStrip.AddComponent<Image>();
+            asImg.color = accentCol;
+            asImg.raycastTarget = false;
+
+            // Top Type Tag Pill
+            var tagGo = CreatePanel(btnGo.transform, "TypeTag", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(110f, 22f));
+            var tagImg = tagGo.AddComponent<Image>();
+            tagImg.color = new Color(0.04f, 0.03f, 0.10f, 0.80f);
+            tagImg.raycastTarget = false;
+            var tagTxt = CreateShadowText(tagGo.transform, "TagText", typeTag, 12, FontStyles.Bold, accentCol, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            tagTxt.characterSpacing = 1.6f;
+
+            // Gold-Framed Real Ability Icon Medallion (Upper-Center)
+            var iconFrame = CreatePanel(btnGo.transform, "IconFrame", new Vector2(0.5f, 0.60f), new Vector2(0.5f, 0.60f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68f, 68f));
+            var ifImg = iconFrame.AddComponent<Image>();
+            ifImg.sprite = slotFrameSpr;
+            ifImg.color = new Color(0.08f, 0.06f, 0.18f, 0.95f);
+            ifImg.raycastTarget = false;
+            var ifOut = iconFrame.AddComponent<Outline>();
+            ifOut.effectColor = accentCol;
+            ifOut.effectDistance = new Vector2(1.8f, -1.8f);
+
+            var iconGo = CreatePanel(iconFrame.transform, "AbilityIcon", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-8f, -8f));
+            iconImage = iconGo.AddComponent<Image>();
+            iconImage.preserveAspect = true;
+            iconImage.color = new Color(1f, 1f, 1f, 0.95f);
+            iconImage.raycastTarget = false;
+
+            // Bright Readable Ability Name (Lower Half — auto-sized, zero clipping)
+            nameText = CreateShadowText(btnGo.transform, "AbilityName", defaultAbilityName, 21, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.36f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMin = 14;
+            nameText.fontSizeMax = 22;
+
+            // Selected Highlight Frame (Glowing Gold-Cyan Rim)
+            selectedHighlight = CreatePanel(btnGo.transform, "SelectedHighlight", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f));
+            var hlImg = selectedHighlight.AddComponent<Image>();
+            hlImg.color = new Color(0.32f, 0.95f, 1.0f, 0.18f);
+            hlImg.raycastTarget = false;
+            var hlOut = selectedHighlight.AddComponent<Outline>();
+            hlOut.effectColor = new Color(0.35f, 0.98f, 1.0f, 1f);
+            hlOut.effectDistance = new Vector2(4f, -4f);
+            selectedHighlight.SetActive(false);
+
+            // Cooldown Overlay
+            var cdGo = CreatePanel(btnGo.transform, "CooldownOverlay", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            cdOverlay = cdGo.AddComponent<Image>();
+            cdOverlay.color = new Color(0.03f, 0.02f, 0.09f, 0.78f);
+            cdOverlay.type = Image.Type.Filled;
+            cdOverlay.fillMethod = Image.FillMethod.Radial360;
+            cdText = CreateShadowText(cdGo.transform, "CooldownText", "", 30, FontStyles.Bold, new Color(1f, 0.85f, 0.3f), TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            cdGo.SetActive(false);
+        }
+
+        private static void CreatePremiumSwapButton(
+            Transform parent, Sprite slotFrameSpr, Color royalGold,
+            out Button swapBtn, out Image nextPortraitImg, out TextMeshProUGUI swapLabel, out TextMeshProUGUI nextHeroText)
+        {
+            var btnGo = new GameObject("BtnSwap", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline), typeof(Shadow));
+            btnGo.transform.SetParent(parent, false);
+
+            var bgImg = btnGo.GetComponent<Image>();
+            bgImg.sprite = GetOrCreateGradientAsset("UI_Grad_BtnSwap.png", 32, 64, new Color(0.34f, 0.14f, 0.54f, 0.96f), new Color(0.14f, 0.06f, 0.28f, 0.98f));
+            bgImg.color = Color.white;
+
+            var outline = btnGo.GetComponent<Outline>();
+            outline.effectColor = royalGold;
+            outline.effectDistance = new Vector2(2.4f, -2.4f);
+
+            var shadow = btnGo.GetComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            shadow.effectDistance = new Vector2(0f, -5f);
+
+            swapBtn = btnGo.GetComponent<Button>();
+
+            // Top Royal Amethyst-Gold Accent Strip
+            var strip = CreatePanel(btnGo.transform, "SwapAccent", new Vector2(0.06f, 1f), new Vector2(0.94f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(0f, 4f));
+            strip.AddComponent<Image>().color = new Color(0.84f, 0.55f, 1.0f, 1f);
+
+            // Next Hero Portrait Preview (Gold-Framed)
+            var portFrame = CreatePanel(btnGo.transform, "NextHeroPortraitFrame", new Vector2(0.5f, 0.66f), new Vector2(0.5f, 0.66f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(72f, 72f));
+            var pfImg = portFrame.AddComponent<Image>();
+            pfImg.sprite = slotFrameSpr;
+            pfImg.color = new Color(0.10f, 0.06f, 0.22f, 0.95f);
+            pfImg.raycastTarget = false;
+            var pfOut = portFrame.AddComponent<Outline>();
+            pfOut.effectColor = royalGold;
+            pfOut.effectDistance = new Vector2(2f, -2f);
+
+            var portMask = CreatePanel(portFrame.transform, "Mask", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-8f, -8f));
+            portMask.AddComponent<RectMask2D>();
+            var portGo = CreatePanel(portMask.transform, "PortraitImg", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            nextPortraitImg = portGo.AddComponent<Image>();
+            nextPortraitImg.preserveAspect = true;
+            nextPortraitImg.raycastTarget = false;
+
+            swapLabel = CreateShadowText(btnGo.transform, "SwapLabel", "SWAP HERO", 21, FontStyles.Bold, royalGold, TextAlignmentOptions.Center, new Vector2(0.05f, 0.20f), new Vector2(0.95f, 0.42f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            swapLabel.characterSpacing = 1.6f;
+
+            nextHeroText = CreateShadowText(btnGo.transform, "SwapNextHero", "NEXT: Valkira", 15, FontStyles.Bold, new Color(0.90f, 0.88f, 1f), TextAlignmentOptions.Center, new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.22f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        }
+
+        private static Button CreateResultButton(Transform parent, string name, string label, Vector2 pos, Color bgCol, Color borderCol)
+        {
+            var go = CreatePanel(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(250f, 66f));
+            go.AddComponent<Image>().color = bgCol;
+            var outl = go.AddComponent<Outline>();
+            outl.effectColor = borderCol;
+            outl.effectDistance = new Vector2(2f, -2f);
+            var btn = go.AddComponent<Button>();
+            CreateShadowText(go.transform, "Label", label, 22, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            return btn;
+        }
+
+        #region Procedural UI Sprite & Layout Helpers
+
+        private static GameObject CreatePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = sizeDelta;
+            return go;
+        }
+
+        private static TextMeshProUGUI CreateShadowText(Transform parent, string name, string text, int fontSize, FontStyles style, Color color, TextAlignmentOptions align, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            var go = CreatePanel(parent, name, anchorMin, anchorMax, pivot, pos, size);
+            var tmp = go.AddComponent<TextMeshProUGUI>();
+            if (GetFont() != null) tmp.font = GetFont();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = style;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.raycastTarget = false;
+
+            var shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
+            return tmp;
+        }
+
+        private static Sprite SaveTextureAsSpriteAsset(string fileName, Texture2D tex)
+        {
+            if (!Directory.Exists(BattleArtDir)) Directory.CreateDirectory(BattleArtDir);
+            string assetPath = $"{BattleArtDir}/{fileName}";
+            File.WriteAllBytes(assetPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spritePixelsPerUnit = 100f;
+                importer.mipmapEnabled = false;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static Sprite GetOrCreateGradientAsset(string fileName, int w, int h, Color topColor, Color bottomColor)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                float t = (float)y / (h - 1);
+                Color col = Color.Lerp(bottomColor, topColor, t);
+                for (int x = 0; x < w; x++) tex.SetPixel(x, y, col);
+            }
+            tex.Apply();
+            return SaveTextureAsSpriteAsset(fileName, tex);
+        }
+
+        private static Sprite GetOrCreateDiscAsset(string fileName, int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01((1f - dist) * 28f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAsSpriteAsset(fileName, tex);
+        }
+
+        private static Sprite GetOrCreateRingAsset(string fileName, int size, float innerR, float outerR)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float inEdge = Mathf.Clamp01((dist - innerR) * 28f);
+                    float outEdge = Mathf.Clamp01((outerR - dist) * 28f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, inEdge * outEdge));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAsSpriteAsset(fileName, tex);
+        }
+
+        private static Sprite GetOrCreateHaloAsset(string fileName, int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - dist);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a * a));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAsSpriteAsset(fileName, tex);
+        }
+
+        private static Sprite GetOrCreateHorizontalGlowAsset(string fileName)
+        {
+            int w = 64, h = 16;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                float v = 1f - Mathf.Abs(((float)y / (h - 1)) * 2f - 1f);
+                for (int x = 0; x < w; x++)
+                {
+                    float u = 1f - Mathf.Abs(((float)x / (w - 1)) * 2f - 1f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, v * v * Mathf.SmoothStep(0f, 1f, u * 2f)));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAsSpriteAsset(fileName, tex);
+        }
+
+        private static Sprite CreateRoyalBackdropFallbackSprite()
+        {
+            return GetOrCreateGradientAsset("UI_Royal_FallbackArena.png", 32, 64, new Color(0.12f, 0.06f, 0.24f), new Color(0.04f, 0.04f, 0.12f));
         }
 
         private static string GetModeTitle(BattleMode mode)
@@ -396,330 +1024,34 @@ namespace Clashura.Battle.Editor
                 case BattleMode.PlayerVsPlayer: return "PLAYER VS PLAYER";
                 case BattleMode.RandomMatch: return "RANDOM MATCH";
                 case BattleMode.AIBattle: return "AI BATTLE";
-                default: return "2D BATTLE";
+                default: return "CLASHURA ARENA";
             }
         }
 
-        private static GameObject CreateUIPanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta)
+        private static void RegisterScenesInBuildSettings()
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-            return go;
-        }
-
-        private static TextMeshProUGUI CreateText(Transform parent, string name, string text, float fontSize, TextAlignmentOptions alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-
-            var tmp = go.AddComponent<TextMeshProUGUI>();
-            tmp.text = text;
-            tmp.fontSize = fontSize;
-            tmp.alignment = alignment;
-            tmp.color = Color.white;
-            return tmp;
-        }
-
-        private static Slider CreateColorRumbleHpSlider(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color fillColor)
-        {
-            var sliderGo = new GameObject(name);
-            sliderGo.transform.SetParent(parent, false);
-            var rt = sliderGo.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-
-            var slider = sliderGo.AddComponent<Slider>();
-
-            // Background
-            var bgGo = new GameObject("Background");
-            bgGo.transform.SetParent(sliderGo.transform, false);
-            var bgRt = bgGo.AddComponent<RectTransform>();
-            bgRt.anchorMin = Vector2.zero;
-            bgRt.anchorMax = Vector2.one;
-            bgRt.sizeDelta = Vector2.zero;
-            var bgImg = bgGo.AddComponent<Image>();
-            bgImg.color = new Color(0.08f, 0.12f, 0.18f, 0.95f);
-
-            var outline = bgGo.AddComponent<Outline>();
-            outline.effectColor = new Color(0.25f, 0.65f, 0.85f, 0.5f);
-            outline.effectDistance = new Vector2(1f, -1f);
-
-            // Fill Area
-            var fillArea = new GameObject("Fill Area");
-            fillArea.transform.SetParent(sliderGo.transform, false);
-            var fillAreaRt = fillArea.AddComponent<RectTransform>();
-            fillAreaRt.anchorMin = Vector2.zero;
-            fillAreaRt.anchorMax = Vector2.one;
-            fillAreaRt.sizeDelta = Vector2.zero;
-
-            var fillGo = new GameObject("Fill");
-            fillGo.transform.SetParent(fillArea.transform, false);
-            var fillRt = fillGo.AddComponent<RectTransform>();
-            fillRt.anchorMin = Vector2.zero;
-            fillRt.anchorMax = Vector2.one;
-            fillRt.sizeDelta = Vector2.zero;
-            var fillImg = fillGo.AddComponent<Image>();
-            fillImg.color = fillColor;
-
-            slider.fillRect = fillRt;
-            slider.targetGraphic = fillImg;
-            slider.value = 1f;
-
-            return slider;
-        }
-
-        private static Button CreateColorRumbleCombatButton(Transform parent, string name, string label, Color baseColor, out TextMeshProUGUI titleText, out Image cdOverlay, out TextMeshProUGUI cdText)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-
-            var img = go.AddComponent<Image>();
-            img.color = baseColor;
-
-            var outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(0.4f, 0.85f, 1f, 0.65f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-
-            var btn = go.AddComponent<Button>();
-            var colors = btn.colors;
-            colors.highlightedColor = baseColor * 1.25f;
-            colors.pressedColor = baseColor * 0.8f;
-            btn.colors = colors;
-
-            titleText = CreateText(go.transform, "Title", label, 23, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-12f, -10f));
-            titleText.fontStyle = FontStyles.Bold;
-
-            // Cooldown overlay
-            var cdGo = new GameObject("CooldownOverlay");
-            cdGo.transform.SetParent(go.transform, false);
-            var cdRt = cdGo.AddComponent<RectTransform>();
-            cdRt.anchorMin = Vector2.zero;
-            cdRt.anchorMax = Vector2.one;
-            cdRt.sizeDelta = Vector2.zero;
-            cdOverlay = cdGo.AddComponent<Image>();
-            cdOverlay.color = new Color(0f, 0f, 0f, 0.75f);
-            cdOverlay.type = Image.Type.Filled;
-            cdOverlay.fillMethod = Image.FillMethod.Radial360;
-            cdOverlay.gameObject.SetActive(false);
-
-            cdText = CreateText(cdGo.transform, "CooldownText", "3.0s", 28, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            cdText.color = Color.yellow;
-            cdText.fontStyle = FontStyles.Bold;
-            cdText.gameObject.SetActive(false);
-
-            return btn;
-        }
-
-        private static Button CreateColorRumbleUltimateButton(Transform parent, string name, string label, Color baseColor, out TextMeshProUGUI titleText, out GameObject lockOverlay, out TextMeshProUGUI lockText, out GameObject glowEffect, out Image cdOverlay, out TextMeshProUGUI cdText)
-        {
-            var btn = CreateColorRumbleCombatButton(parent, name, label, baseColor, out titleText, out cdOverlay, out cdText);
-
-            // Radiant Golden/Cyan Glow Border
-            glowEffect = new GameObject("GlowBorder");
-            glowEffect.transform.SetParent(btn.transform, false);
-            var glowRt = glowEffect.AddComponent<RectTransform>();
-            glowRt.anchorMin = Vector2.zero;
-            glowRt.anchorMax = Vector2.one;
-            glowRt.sizeDelta = new Vector2(10f, 10f);
-            var glowImg = glowEffect.AddComponent<Image>();
-            glowImg.color = new Color(0.2f, 0.9f, 1f, 0.75f);
-            glowEffect.transform.SetAsFirstSibling();
-            glowEffect.SetActive(false);
-
-            // Lock Overlay
-            lockOverlay = new GameObject("LockOverlay");
-            lockOverlay.transform.SetParent(btn.transform, false);
-            var lockRt = lockOverlay.AddComponent<RectTransform>();
-            lockRt.anchorMin = Vector2.zero;
-            lockRt.anchorMax = Vector2.one;
-            lockRt.sizeDelta = Vector2.zero;
-            var lockImg = lockOverlay.AddComponent<Image>();
-            lockImg.color = new Color(0.05f, 0.07f, 0.12f, 0.98f);
-
-            lockText = CreateText(lockOverlay.transform, "LockText", "🔒 LOCKED\n(4 HITS & 100% RAGE)", 16, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-10f, -10f));
-            lockText.color = new Color(1f, 0.5f, 0.5f);
-            lockText.fontStyle = FontStyles.Bold;
-
-            return btn;
-        }
-
-        private static Button CreateColorRumbleSwapButton(Transform parent, string name, string label, out TextMeshProUGUI swapLabel, out TextMeshProUGUI swapPreview)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-
-            var img = go.AddComponent<Image>();
-            img.color = new Color(0.48f, 0.22f, 0.72f); // Deep amethyst
-
-            var outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(0.75f, 0.45f, 1f, 0.65f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-
-            var btn = go.AddComponent<Button>();
-
-            swapLabel = CreateText(go.transform, "SwapTitle", label, 23, TextAlignmentOptions.Center, new Vector2(0f, 0.45f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(-8f, 0f));
-            swapLabel.fontStyle = FontStyles.Bold;
-            swapLabel.color = Color.white;
-
-            swapPreview = CreateText(go.transform, "SwapPreview", "NEXT: Valkira", 16, TextAlignmentOptions.Center, new Vector2(0f, 0f), new Vector2(1f, 0.45f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(-8f, 0f));
-            swapPreview.color = new Color(0.9f, 0.8f, 1f);
-
-            return btn;
-        }
-
-        private static GameObject CreateResultModal(Transform parent, out TextMeshProUGUI title, out TextMeshProUGUI subtitle, out Button continueBtn, out Button rematchBtn)
-        {
-            var modalRoot = CreateUIPanel(parent, "MatchResultModal", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            var backdrop = modalRoot.AddComponent<Image>();
-            backdrop.color = new Color(0f, 0f, 0f, 0.85f);
-
-            var dialogBox = CreateUIPanel(modalRoot.transform, "DialogBox", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(580f, 380f));
-            var boxImg = dialogBox.AddComponent<Image>();
-            boxImg.color = new Color(0.06f, 0.12f, 0.20f, 0.98f);
-            var boxOutline = dialogBox.AddComponent<Outline>();
-            boxOutline.effectColor = new Color(0.35f, 0.85f, 1f, 0.8f);
-            boxOutline.effectDistance = new Vector2(2f, -2f);
-
-            title = CreateText(dialogBox.transform, "ResultTitle", "VICTORY!", 44, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(500f, 60f));
-            title.fontStyle = FontStyles.Bold;
-
-            subtitle = CreateText(dialogBox.transform, "ResultSubtitle", "All enemy combatants defeated!", 18, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(500f, 70f));
-            subtitle.color = new Color(0.85f, 0.9f, 0.95f);
-
-            // Rematch Button
-            var remGo = new GameObject("Btn_Rematch");
-            remGo.transform.SetParent(dialogBox.transform, false);
-            var remRt = remGo.AddComponent<RectTransform>();
-            remRt.anchoredPosition = new Vector2(-120f, -120f);
-            remRt.sizeDelta = new Vector2(200f, 55f);
-            var remImg = remGo.AddComponent<Image>();
-            remImg.color = new Color(0.18f, 0.55f, 0.85f);
-            rematchBtn = remGo.AddComponent<Button>();
-            var remText = CreateText(remGo.transform, "Text", "REMATCH", 18, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            remText.fontStyle = FontStyles.Bold;
-
-            // Continue Button
-            var contGo = new GameObject("Btn_Continue");
-            contGo.transform.SetParent(dialogBox.transform, false);
-            var contRt = contGo.AddComponent<RectTransform>();
-            contRt.anchoredPosition = new Vector2(120f, -120f);
-            contRt.sizeDelta = new Vector2(200f, 55f);
-            var contImg = contGo.AddComponent<Image>();
-            contImg.color = new Color(0.85f, 0.65f, 0.15f);
-            continueBtn = contGo.AddComponent<Button>();
-            var contText = CreateText(contGo.transform, "Text", "MAIN MENU", 18, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            contText.fontStyle = FontStyles.Bold;
-
-            modalRoot.SetActive(false);
-            return modalRoot;
-        }
-
-        /// <summary>
-        /// Generates the oceanic cyan / teal gradient arena backdrop texture matching Color Rumble.
-        /// </summary>
-        private static Sprite CreateColorRumbleArenaSprite()
-        {
-            int w = 512, h = 256;
-            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            Color topCyan = new Color(0.08f, 0.32f, 0.48f, 1f);
-            Color midTeal = new Color(0.14f, 0.52f, 0.62f, 1f);
-            Color botDeep = new Color(0.07f, 0.28f, 0.40f, 1f);
-
-            for (int y = 0; y < h; y++)
+            var existingScenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            string[] targetPaths =
             {
-                float t = (float)y / h;
-                Color baseCol = t > 0.5f ? Color.Lerp(midTeal, topCyan, (t - 0.5f) * 2f) : Color.Lerp(botDeep, midTeal, t * 2f);
-
-                // Horizontal energy scanlines
-                float scan = Mathf.Sin(y * 0.35f) * 0.04f;
-                baseCol = new Color(
-                    Mathf.Clamp01(baseCol.r + scan),
-                    Mathf.Clamp01(baseCol.g + scan * 1.2f),
-                    Mathf.Clamp01(baseCol.b + scan * 1.5f),
-                    1f
-                );
-
-                for (int x = 0; x < w; x++)
-                {
-                    // Subtle central glow
-                    float distX = Mathf.Abs((float)x / w - 0.5f) * 2f;
-                    float glow = (1f - distX) * 0.05f;
-                    tex.SetPixel(x, y, new Color(
-                        Mathf.Clamp01(baseCol.r + glow),
-                        Mathf.Clamp01(baseCol.g + glow * 1.2f),
-                        Mathf.Clamp01(baseCol.b + glow * 1.4f),
-                        1f
-                    ));
-                }
-            }
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite CreateSoftShadowSprite()
-        {
-            int w = 32, h = 32;
-            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            for (int y = 0; y < h; y++)
-            {
-                for (int x = 0; x < w; x++)
-                {
-                    tex.SetPixel(x, y, Color.white);
-                }
-            }
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        public static void RegisterScenesInBuildSettings()
-        {
-            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            string[] targetScenes = new string[]
-            {
-                "Assets/Clashura/Scenes/MainMenu/MainMenu.unity",
-                "Assets/Clashura/Scenes/CharacterSelection/CharacterSelection.unity",
-                "Assets/Clashura/Scenes/BetterWithAI/AICareerMenu.unity",
-                "Assets/Clashura/Scenes/Multiplayer/PvP_Matchmaking.unity",
-                "Assets/Clashura/Scenes/Battle/PvP_BattleScene.unity",
-                "Assets/Clashura/Scenes/Battle/RandomMatch_BattleScene.unity",
-                "Assets/Clashura/Scenes/Battle/AI_BattleScene.unity"
+                $"{BattleScenesDir}/PvP_BattleScene.unity",
+                $"{BattleScenesDir}/RandomMatch_BattleScene.unity",
+                $"{BattleScenesDir}/AI_BattleScene.unity"
             };
 
-            foreach (var s in targetScenes)
+            foreach (string path in targetPaths)
             {
-                bool exists = false;
-                for (int i = 0; i < scenes.Count; i++)
+                bool found = false;
+                foreach (var s in existingScenes)
                 {
-                    if (scenes[i].path.Equals(s, System.StringComparison.OrdinalIgnoreCase))
-                    {
-                        exists = true;
-                        scenes[i].enabled = true;
-                        break;
-                    }
+                    if (s.path == path) { s.enabled = true; found = true; break; }
                 }
-                if (!exists)
-                {
-                    scenes.Add(new EditorBuildSettingsScene(s, true));
-                }
+                if (!found) existingScenes.Add(new EditorBuildSettingsScene(path, true));
             }
-
-            EditorBuildSettings.scenes = scenes.ToArray();
+            EditorBuildSettings.scenes = existingScenes.ToArray();
+            AssetDatabase.SaveAssets();
         }
+
+        #endregion
     }
 }
 #endif

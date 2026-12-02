@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: jin_ab_04
   m_EditorClassIdentifier: 
+  characterId: clashura_char_15
+  characterName: Ronin Jin
   abilityId: jin_ab_04
   abilityName: Cherry Blossom Tempest
+  abilityNumber: 4
+  colorIdentity: 4
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Blinks between targets delivering twelve lethal strikes.
+  description: Ultraviolet Thousand Cuts staggers the opponent, skipping their next
+    action.
   abilityType: 3
-  cooldown: 22
+  cooldown: 6
+  baseDamage: 274
+  abilityPower: 296
+  abilityScoreValue: 192
+  attackPriority: 34
+  criticalChance: 0.32
+  criticalMultiplier: 1.86
+  energyCost: 170
+  counterColors: 0000000001000000
+  counterDamageMultiplier: 1.37
+  weaknessColors: 
+  resistanceColor: 4
+  resistanceValue: 0.15
+  specialEffect: 10
+  specialEffectValue: 1
+  effectDuration: 1
+  statusEffectConfig:
+    statusLabel: DISRUPTED
+    statusDescription: Ultraviolet Thousand Cuts staggers the opponent, skipping
+      their next action.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ultimate_ThousandCuts
+  vfxReference: VFX_UV_BladeStorm

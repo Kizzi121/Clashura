@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: valk_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_02
+  characterName: Valkira
   abilityId: valk_ab_03
   abilityName: Berserk Fury
+  abilityNumber: 3
+  colorIdentity: 2
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Grants escalating attack power as health diminishes.
+  description: Frenzied slash that disrupts enemy rhythm and extends opponent cooldowns.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 130
+  abilityPower: 136
+  abilityScoreValue: 80
+  attackPriority: 16
+  criticalChance: 0.2
+  criticalMultiplier: 1.5
+  energyCost: 75
+  counterColors: 03000000
+  counterDamageMultiplier: 1.25
+  weaknessColors: 01000000
+  resistanceColor: 3
+  resistanceValue: 0.12
+  specialEffect: 19
+  specialEffectValue: 2
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: CD +2s
+    statusDescription: Frenzied slash that disrupts enemy rhythm and extends opponent
+      cooldowns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_BerserkFury
+  vfxReference: VFX_Green_FurySlash

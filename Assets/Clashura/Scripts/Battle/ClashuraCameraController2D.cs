@@ -29,7 +29,7 @@ namespace Clashura.Battle
 
         [Header("Viewport Centering Offset (Accounts for Top HUD vs Bottom Combat Deck)")]
         [Tooltip("Shifts camera slightly down relative to character center so full character + nameplate + boots sit dead-center in the playable arena band between Top HUD and Bottom Buttons.")]
-        [SerializeField] private float viewportCenterVerticalBias = -0.52f;
+        [SerializeField] private float viewportCenterVerticalBias = -0.34f;
 
         [Header("DOTween Settings")]
         [SerializeField] private float introDuration = 1.8f;

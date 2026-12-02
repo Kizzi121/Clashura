@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: kael_ab_04
   m_EditorClassIdentifier: 
+  characterId: clashura_char_07
+  characterName: Kaelen Voss
   abilityId: kael_ab_04
   abilityName: Astral Convergence
+  abilityNumber: 4
+  colorIdentity: 4
   icon: {fileID: 21300000, guid: 34b30803cb7929d41b7da09f8fbbb1d4, type: 3}
-  description: Summons a constellation of blades homing on enemies.
+  description: Astral Convergence suppresses enemy mana regeneration down to 25/turn
+    for 2 turns.
   abilityType: 3
-  cooldown: 20
+  cooldown: 6
+  baseDamage: 264
+  abilityPower: 284
+  abilityScoreValue: 182
+  attackPriority: 31
+  criticalChance: 0.28
+  criticalMultiplier: 1.8
+  energyCost: 165
+  counterColors: 0000000001000000
+  counterDamageMultiplier: 1.35
+  weaknessColors: 
+  resistanceColor: 4
+  resistanceValue: 0.16
+  specialEffect: 15
+  specialEffectValue: 25
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: EN GAIN 25
+    statusDescription: Astral Convergence suppresses enemy mana regeneration down
+      to 25/turn for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 25
+    isPercentageValue: 0
+  animationReference: Ultimate_AstralBlast
+  vfxReference: VFX_UV_AstralBeam

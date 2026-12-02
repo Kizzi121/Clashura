@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: zeph_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_03
+  characterName: Zephyrion
   abilityId: zeph_ab_03
   abilityName: Air Supremacy
+  abilityNumber: 3
+  colorIdentity: 3
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Higher agility and evasion while airborne or sprinting.
+  description: Aerial tempest shockwave that disrupts and skips the opponent's next
+    action.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 164
+  abilityPower: 172
+  abilityScoreValue: 102
+  attackPriority: 22
+  criticalChance: 0.26
+  criticalMultiplier: 1.62
+  energyCost: 85
+  counterColors: 00000000
+  counterDamageMultiplier: 1.38
+  weaknessColors: 02000000
+  resistanceColor: 0
+  resistanceValue: 0.18
+  specialEffect: 10
+  specialEffectValue: 1
+  effectDuration: 1
+  statusEffectConfig:
+    statusLabel: DISRUPTED
+    statusDescription: Aerial tempest shockwave that disrupts and skips the opponent's
+      next action.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_AirSupremacy
+  vfxReference: VFX_Blue_TempestWave

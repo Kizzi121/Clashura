@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: astr_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_13
+  characterName: Astrid Storm
   abilityId: astr_ab_02
   abilityName: Thunder Surge
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: 7a55e9063c5a9124888ae6d3cd3615f9, type: 3}
-  description: High-voltage dash that leaves an electrified trail.
+  description: Thunder Surge paralyzes the opponent and disrupts their next action.
   abilityType: 2
-  cooldown: 6
+  cooldown: 4
+  baseDamage: 146
+  abilityPower: 154
+  abilityScoreValue: 92
+  attackPriority: 18
+  criticalChance: 0.22
+  criticalMultiplier: 1.55
+  energyCost: 70
+  counterColors: 02000000
+  counterDamageMultiplier: 1.35
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.15
+  specialEffect: 10
+  specialEffectValue: 1
+  effectDuration: 1
+  statusEffectConfig:
+    statusLabel: SHOCK STUN
+    statusDescription: Thunder Surge paralyzes the opponent and disrupts their next
+      action.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_ThunderSurge
+  vfxReference: VFX_Red_StormBurst

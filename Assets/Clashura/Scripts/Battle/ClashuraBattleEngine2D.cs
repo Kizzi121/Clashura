@@ -87,11 +87,11 @@ namespace Clashura.Battle
         private int _opponentSuccessfulHits = 0;
         private float _opponentRageEnergy = 0f;
 
-        // Points & Energy State
+        // Points & Energy State (500 Max EN; starts at 250; normal turn gain = +125, reduced to e.g. 25 under EnergyReduction)
         private int _playerPoints = 1450;
         private int _opponentPoints = 1390;
-        private int _playerEnergy = 100;
-        private int _opponentEnergy = 100;
+        private int _playerEnergy = 250;
+        private int _opponentEnergy = 250;
         private int _currentTurn = 1;
         private int _playerPips = 12;
 
@@ -150,13 +150,16 @@ namespace Clashura.Battle
                 if (Input.GetKeyDown(KeyCode.Alpha2)) OnPlayerAbilityButtonClicked(1);
                 if (Input.GetKeyDown(KeyCode.Alpha3)) OnPlayerAbilityButtonClicked(2);
                 if (Input.GetKeyDown(KeyCode.Alpha4)) OnPlayerAbilityButtonClicked(3);
-                if (Input.GetKeyDown(KeyCode.Space)) ExecutePlayerSwap();
+                if (Input.GetKeyDown(KeyCode.Space)) OnPlayerSwapButtonClicked();
+                if (Input.GetKeyDown(KeyCode.D)) OnPlayerDefenceButtonClicked();
 
                 // Player 2 / Rival keyboard selection (PvP local dual testing)
                 if (Input.GetKeyDown(KeyCode.Alpha7)) OnOpponentAbilitySelected(0);
                 if (Input.GetKeyDown(KeyCode.Alpha8)) OnOpponentAbilitySelected(1);
                 if (Input.GetKeyDown(KeyCode.Alpha9)) OnOpponentAbilitySelected(2);
                 if (Input.GetKeyDown(KeyCode.Alpha0)) OnOpponentAbilitySelected(3);
+                if (Input.GetKeyDown(KeyCode.Minus)) OnOpponentSwapSelected();
+                if (Input.GetKeyDown(KeyCode.Equals)) OnOpponentDefenceSelected();
             }
 
             if (Input.GetKeyDown(KeyCode.C) && battleCamera != null)
@@ -341,6 +344,7 @@ namespace Clashura.Battle
             if (battleUI.BtnAbility3 != null) battleUI.BtnAbility3.onClick.AddListener(() => OnPlayerAbilityButtonClicked(2));
             if (battleUI.BtnAbility4 != null) battleUI.BtnAbility4.onClick.AddListener(() => OnPlayerAbilityButtonClicked(3));
             if (battleUI.BtnSwap != null) battleUI.BtnSwap.onClick.AddListener(ExecutePlayerSwap);
+            if (battleUI.BtnDefence != null) battleUI.BtnDefence.onClick.AddListener(OnPlayerDefenceButtonClicked);
         }
 
         #endregion
@@ -408,6 +412,10 @@ namespace Clashura.Battle
                 battleUI.SetButtonsInteractable(false, false);
             }
 
+            // Transition smoothly from ENTRY pose into permanent aggressive GAMEPLAY_IDLE fighting stance as camera zooms in!
+            if (playerEntity != null) playerEntity.TransitionToGameplayStance();
+            if (opponentEntity != null) opponentEntity.TransitionToGameplayStance();
+
             bool cameraDone = false;
             if (battleCamera != null)
             {
@@ -427,9 +435,7 @@ namespace Clashura.Battle
             }
 
             // Ask authoritative server to open the 60-second selection phase for this turn
-            int p1Speed = ActivePlayerCombatant?.CharacterData != null ? ActivePlayerCombatant.CharacterData.BaseStats.Speed : 50;
-            int p2Speed = ActiveOpponentCombatant?.CharacterData != null ? ActiveOpponentCombatant.CharacterData.BaseStats.Speed : 50;
-            serverAuthority.BeginNewTurn(_currentTurn, p1Speed, p2Speed);
+            serverAuthority.BeginNewTurn(_currentTurn, ActivePlayerCombatant, ActiveOpponentCombatant);
         }
 
         #endregion
@@ -443,12 +449,17 @@ namespace Clashura.Battle
             currentTurnState = BattleTurnState.ABILITY_SELECTION;
             Debug.Log($"[ClashuraBattle] TURN {turnId}: ENTER ABILITY_SELECTION ({durationSeconds:0}s)");
 
+            int localSlot = isLocalPlayerOnLeft ? 1 : 2;
+            bool localHasReserve = HasAliveReserve(isLocalPlayerOnLeft ? _playerTeam : _opponentTeam, isLocalPlayerOnLeft ? _playerActiveIndex : _opponentActiveIndex);
+            bool localSwapLocked = serverAuthority.IsSwapLocked(localSlot, out _);
+            bool localDefAlreadyActive = serverAuthority.IsDefenceActive(localSlot);
+
             if (battleUI != null)
             {
                 battleUI.ClearAbilityHighlights();
                 battleUI.UpdateTimer(durationSeconds);
-                battleUI.SetButtonsInteractable(true, allowSwap: true);
-                battleUI.SetStatusMessage("Choose Your Ability", Color.white);
+                battleUI.SetButtonsInteractable(true, allowSwap: localHasReserve && !localSwapLocked, allowDefence: !localDefAlreadyActive);
+                battleUI.SetStatusMessage("Choose Ability, SWAP, or DEFENCE", Color.white);
             }
             RefreshUI();
 
@@ -468,17 +479,23 @@ namespace Clashura.Battle
             }
         }
 
-        private void HandleServerPlayerSelectionConfirmed(int turnId, int playerSlot)
+        private void HandleServerPlayerSelectionConfirmed(int turnId, int playerSlot, TurnActionType actionType)
         {
             if (turnId != _currentTurn) return;
 
             string actorName = playerSlot == 1 ? _playerDisplayName : _opponentDisplayName;
             BattleNotificationTheme theme = playerSlot == 1 ? BattleNotificationTheme.Player1 : BattleNotificationTheme.Player2;
 
-            // Attractive animated notification when a player selects an ability
+            string notifMsg = actionType == TurnActionType.Swap
+                ? $"{actorName} SELECTED SWAP!"
+                : actionType == TurnActionType.Defence
+                    ? $"{actorName} ACTIVATED DEFENCE!"
+                    : $"{actorName} HAS SELECTED AN ABILITY!";
+
+            // Attractive animated notification when a player submits their action
             if (battleUI != null)
             {
-                battleUI.ShowBattleNotification($"{actorName} HAS SELECTED AN ABILITY!", theme, 1.45f);
+                battleUI.ShowBattleNotification(notifMsg, theme, 1.45f);
             }
 
             int localSlot = isLocalPlayerOnLeft ? 1 : 2;
@@ -498,7 +515,7 @@ namespace Clashura.Battle
             {
                 if (battleUI != null)
                 {
-                    battleUI.SetStatusMessage($"{actorName} has selected. Choose your ability!", new Color(0.4f, 0.9f, 1f));
+                    battleUI.SetStatusMessage($"{actorName} has selected. Choose your action!", new Color(0.4f, 0.9f, 1f));
                 }
             }
         }
@@ -546,12 +563,61 @@ namespace Clashura.Battle
             var combatant = isLocalPlayerOnLeft ? ActivePlayerCombatant : ActiveOpponentCombatant;
             int hits = isLocalPlayerOnLeft ? _playerSuccessfulHits : _opponentSuccessfulHits;
             float rage = isLocalPlayerOnLeft ? _playerRageEnergy : _opponentRageEnergy;
+            int energy = isLocalPlayerOnLeft ? _playerEnergy : _opponentEnergy;
 
-            bool accepted = serverAuthority.SubmitAbilitySelection(slot, abilityIndex, combatant, hits, rage);
+            bool accepted = serverAuthority.SubmitAbilitySelection(slot, abilityIndex, combatant, hits, rage, energy);
             if (accepted && battleUI != null)
             {
                 battleUI.SetSelectedAbilityHighlight(abilityIndex);
             }
+        }
+
+        /// <summary>
+        /// Local player clicks SWAP.
+        /// CRITICAL RULE: Does NOT swap immediately! Submits SWAP as the player's action for the turn
+        /// to ClashuraBattleServerAuthority so all SWAP actions execute sequentially BEFORE offensive abilities.
+        /// </summary>
+        public void OnPlayerSwapButtonClicked()
+        {
+            int slot = isLocalPlayerOnLeft ? 1 : 2;
+            var team = isLocalPlayerOnLeft ? _playerTeam : _opponentTeam;
+            int activeIdx = isLocalPlayerOnLeft ? _playerActiveIndex : _opponentActiveIndex;
+            var combatant = isLocalPlayerOnLeft ? ActivePlayerCombatant : ActiveOpponentCombatant;
+            bool hasReserve = HasAliveReserve(team, activeIdx);
+
+            bool accepted = serverAuthority.SubmitSwapSelection(slot, combatant, hasReserve);
+            if (accepted && battleUI != null)
+            {
+                battleUI.SetSwapSelectedHighlight();
+            }
+        }
+
+        /// <summary>
+        /// Local player presses DEFENCE.
+        /// Activates Defence Mode (next incoming attack reduced by 75% -> 25% damage, works against every attack type,
+        /// reduces punishment received, and automatically deactivates after absorbing that attack).
+        /// </summary>
+        public void OnPlayerDefenceButtonClicked()
+        {
+            int slot = isLocalPlayerOnLeft ? 1 : 2;
+            var combatant = isLocalPlayerOnLeft ? ActivePlayerCombatant : ActiveOpponentCombatant;
+
+            bool accepted = serverAuthority.SubmitDefenceSelection(slot, combatant);
+            if (accepted && battleUI != null)
+            {
+                battleUI.ClearAbilityHighlights();
+                battleUI.SetDefenceActiveVisual(true);
+            }
+        }
+
+        /// <summary>
+        /// Player 2 / AI / Remote Rival DEFENCE submission into the authoritative server.
+        /// </summary>
+        public void OnOpponentDefenceSelected()
+        {
+            int slot = isLocalPlayerOnLeft ? 2 : 1;
+            var combatant = isLocalPlayerOnLeft ? ActiveOpponentCombatant : ActivePlayerCombatant;
+            serverAuthority.SubmitDefenceSelection(slot, combatant);
         }
 
         /// <summary>
@@ -563,8 +629,23 @@ namespace Clashura.Battle
             var combatant = isLocalPlayerOnLeft ? ActiveOpponentCombatant : ActivePlayerCombatant;
             int hits = isLocalPlayerOnLeft ? _opponentSuccessfulHits : _playerSuccessfulHits;
             float rage = isLocalPlayerOnLeft ? _opponentRageEnergy : _playerRageEnergy;
+            int energy = isLocalPlayerOnLeft ? _opponentEnergy : _playerEnergy;
 
-            serverAuthority.SubmitAbilitySelection(slot, abilityIndex, combatant, hits, rage);
+            serverAuthority.SubmitAbilitySelection(slot, abilityIndex, combatant, hits, rage, energy);
+        }
+
+        /// <summary>
+        /// Player 2 / AI / Remote Rival SWAP submission into the authoritative server.
+        /// </summary>
+        public void OnOpponentSwapSelected()
+        {
+            int slot = isLocalPlayerOnLeft ? 2 : 1;
+            var team = isLocalPlayerOnLeft ? _opponentTeam : _playerTeam;
+            int activeIdx = isLocalPlayerOnLeft ? _opponentActiveIndex : _playerActiveIndex;
+            var combatant = isLocalPlayerOnLeft ? ActiveOpponentCombatant : ActivePlayerCombatant;
+            bool hasReserve = HasAliveReserve(team, activeIdx);
+
+            serverAuthority.SubmitSwapSelection(slot, combatant, hasReserve);
         }
 
         private IEnumerator OpponentAIDecisionRoutine(int expectedTurnId)
@@ -577,21 +658,55 @@ namespace Clashura.Battle
             if (serverAuthority.HasPlayer2Selected) yield break;
 
             var aiCombatant = ActiveOpponentCombatant;
-            int choice = 0;
+            bool aiHasReserve = HasAliveReserve(_opponentTeam, _opponentActiveIndex);
+            bool aiSwapLocked = serverAuthority.IsSwapLocked(2, out _);
 
-            if (_opponentRageEnergy >= 100f && _opponentSuccessfulHits >= 4 && aiCombatant != null && aiCombatant.IsAbilityReady(3))
+            // Strategic AI SWAP (respecting server Swap Lock!)
+            if (!aiSwapLocked && aiCombatant != null && aiCombatant.HealthPercent < 0.40f && aiHasReserve)
+            {
+                int nextIdx = FindNextAliveIndex(_opponentTeam, _opponentActiveIndex);
+                if (nextIdx >= 0 && _opponentTeam[nextIdx].HealthPercent > aiCombatant.HealthPercent + 0.20f)
+                {
+                    OnOpponentSwapSelected();
+                    yield break;
+                }
+            }
+
+            // Strategic AI DEFENCE: when player has Ultraviolet Rage Burst ready (100%) and AI isn't already defending
+            if (!serverAuthority.IsDefenceActive(2) && _playerRageEnergy >= 100f && _playerSuccessfulHits >= 4 && UnityEngine.Random.value < 0.45f)
+            {
+                OnOpponentDefenceSelected();
+                yield break;
+            }
+
+            int choice = 0;
+            bool aiUvLocked = serverAuthority.IsUltravioletLocked(2, out _);
+            int uvCost = (aiCombatant != null && aiCombatant.Abilities[3] != null) ? aiCombatant.Abilities[3].EnergyCost : 160;
+
+            if (!aiUvLocked && _opponentRageEnergy >= 100f && _opponentSuccessfulHits >= 4 && _opponentEnergy >= uvCost && aiCombatant != null && aiCombatant.IsAbilityReady(3))
             {
                 choice = 3;
             }
             else
             {
-                // Pick a valid ready ability from 0..2 (includes both melee and ranged projectile abilities!)
-                List<int> readySlots = new List<int>();
+                // AI respects server Ability Lock, Cooldowns, AND Energy Cost identically to human players!
+                List<int> validSlots = new List<int>();
                 for (int i = 0; i < 3; i++)
                 {
-                    if (aiCombatant == null || aiCombatant.IsAbilityReady(i)) readySlots.Add(i);
+                    if (serverAuthority.IsAbilitySlotLocked(2, i, out _)) continue;
+                    if (aiCombatant != null && !aiCombatant.IsAbilityReady(i)) continue;
+                    int cost = (aiCombatant != null && aiCombatant.Abilities[i] != null) ? aiCombatant.Abilities[i].EnergyCost : 45;
+                    if (_opponentEnergy >= cost) validSlots.Add(i);
                 }
-                choice = readySlots.Count > 0 ? readySlots[UnityEngine.Random.Range(0, readySlots.Count)] : 0;
+                if (validSlots.Count == 0)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        if (!serverAuthority.IsAbilitySlotLocked(2, i, out _) && (aiCombatant == null || aiCombatant.IsAbilityReady(i)))
+                            validSlots.Add(i);
+                    }
+                }
+                choice = validSlots.Count > 0 ? validSlots[UnityEngine.Random.Range(0, validSlots.Count)] : 0;
             }
 
             OnOpponentAbilitySelected(choice);
@@ -603,127 +718,57 @@ namespace Clashura.Battle
 
         private IEnumerator ExecuteAuthoritativeTurnRoutine(TurnExecutionPlan plan)
         {
+            if (plan == null || plan.Step1 == null || plan.Step2 == null) yield break;
             _isExecutingTurn = true;
 
             // =========================================================================
-            // STEP 1: BOTH ABILITIES SELECTED -> ZOOM OUT & SHOW BOTH PLAYERS TOGETHER
+            // STEP 0: BOTH ACTIONS SUBMITTED -> ZOOM OUT & SHOW BOTH PLAYERS TOGETHER
             // =========================================================================
             if (battleCamera != null)
             {
                 battleCamera.ShowDuelOverview(null, 0.85f);
             }
-            yield return new WaitForSeconds(1.35f);
+            yield return new WaitForSeconds(1.30f);
 
             // =========================================================================
-            // STEP 2: SERVER-DECIDED FIRST ATTACKER -> CENTER CAMERA -> COMPLETE ATTACK
+            // STEP 1: EXECUTE SERVER-PRIORITY STEP 1 (ALL SWAPS FIRST, OR HIGHER-POWER ABILITY)
             // =========================================================================
-            if (serverAuthority.BeginFirstExecution(plan.FirstExecutionId))
+            if (serverAuthority.BeginFirstExecution(plan.Step1.ExecutionId))
             {
-                bool firstIsP1 = (plan.FirstAttackerSlot == 1);
-                currentTurnState = firstIsP1 ? BattleTurnState.PLAYER_ABILITY_EXECUTION : BattleTurnState.OPPONENT_ABILITY_EXECUTION;
-
-                string firstName = firstIsP1 ? _playerDisplayName : _opponentDisplayName;
-                BattleNotificationTheme firstTheme = firstIsP1 ? BattleNotificationTheme.Player1 : BattleNotificationTheme.Player2;
-
-                if (battleUI != null)
-                {
-                    battleUI.ShowBattleNotification($"{firstName} WILL ATTACK FIRST!", firstTheme, 1.45f);
-                    battleUI.SetStatusMessage($"{firstName} ATTACKS FIRST!", firstIsP1 ? new Color(0.35f, 0.9f, 1f) : new Color(1f, 0.45f, 0.45f));
-                }
-
-                BattleCharacterEntity2D firstEntity = firstIsP1 ? playerEntity : opponentEntity;
-                BattleCharacterEntity2D firstTargetEntity = firstIsP1 ? opponentEntity : playerEntity;
-                BattleCombatantState firstCombatant = firstIsP1 ? ActivePlayerCombatant : ActiveOpponentCombatant;
-                BattleCombatantState firstTargetCombatant = firstIsP1 ? ActiveOpponentCombatant : ActivePlayerCombatant;
-
-                // Smoothly zoom toward First Attacker and EXACTLY CENTER it on screen
-                if (battleCamera != null)
-                {
-                    battleCamera.FocusOnCharacter(firstEntity, null, 0.8f);
-                }
-                yield return new WaitForSeconds(0.95f);
-
-                // Play COMPLETE ability animation (full melee run or flying projectile + camera live follow + impact + hit reaction + return)
-                bool firstDone = false;
-                ExecuteSingleAbility(firstCombatant, firstTargetCombatant, firstEntity, firstTargetEntity, plan.FirstAbilityIndex, firstIsP1, () =>
-                {
-                    firstDone = true;
-                });
-
-                while (!firstDone)
-                {
-                    yield return null;
-                }
-
+                yield return StartCoroutine(ExecutePlannedStepRoutine(plan.Step1, isFirstStep: true));
                 if (battleCamera != null) battleCamera.StopLiveFollow();
-                serverAuthority.ConfirmFirstExecutionCompleted(plan.FirstExecutionId);
+                serverAuthority.ConfirmFirstExecutionCompleted(plan.Step1.ExecutionId);
             }
 
             // =========================================================================
-            // STEP 3: RETURN TO BOTH-PLAYER SHARED VIEW AFTER FIRST ABILITY
+            // BETWEEN STEPS: RETURN TO BOTH-PLAYER SHARED VIEW & CHECK KO/RESERVE SWAP
             // =========================================================================
             if (battleCamera != null)
             {
-                battleCamera.ShowDuelOverview(null, 0.85f);
+                battleCamera.ShowDuelOverview(null, 0.80f);
             }
-            yield return new WaitForSeconds(1.1f);
+            yield return new WaitForSeconds(1.05f);
 
-            // Check if Defender was defeated by First Ability (swap reserve or end battle!)
-            bool defenderTeamWiped = false;
-            yield return StartCoroutine(CheckDefeatsAndAutoSwapRoutine((ended) => defenderTeamWiped = ended));
-            if (defenderTeamWiped)
+            bool teamWipedAfterStep1 = false;
+            yield return StartCoroutine(CheckDefeatsAndAutoSwapRoutine((ended) => teamWipedAfterStep1 = ended));
+            if (teamWipedAfterStep1)
             {
                 _isExecutingTurn = false;
                 yield break;
             }
 
             // =========================================================================
-            // STEP 4: SECOND ATTACKER -> CENTER CAMERA -> COMPLETE SECOND ATTACK
+            // STEP 2: EXECUTE SERVER-PRIORITY STEP 2 (SECOND SWAP, OR ABILITY AFTER SWAP, OR LOWER-POWER ABILITY)
             // =========================================================================
-            if (serverAuthority.BeginSecondExecution(plan.SecondExecutionId))
+            if (serverAuthority.BeginSecondExecution(plan.Step2.ExecutionId))
             {
-                bool secondIsP1 = (plan.SecondAttackerSlot == 1);
-                currentTurnState = secondIsP1 ? BattleTurnState.PLAYER_ABILITY_EXECUTION : BattleTurnState.OPPONENT_ABILITY_EXECUTION;
-
-                string secondName = secondIsP1 ? _playerDisplayName : _opponentDisplayName;
-                BattleNotificationTheme secondTheme = secondIsP1 ? BattleNotificationTheme.Player1 : BattleNotificationTheme.Player2;
-
-                if (battleUI != null)
-                {
-                    battleUI.ShowBattleNotification($"{secondName} ATTACKS NEXT!", secondTheme, 1.4f);
-                    battleUI.SetStatusMessage($"{secondName} COUNTER-ATTACKS!", secondIsP1 ? new Color(0.35f, 0.9f, 1f) : new Color(1f, 0.45f, 0.45f));
-                }
-
-                BattleCharacterEntity2D secondEntity = secondIsP1 ? playerEntity : opponentEntity;
-                BattleCharacterEntity2D secondTargetEntity = secondIsP1 ? opponentEntity : playerEntity;
-                BattleCombatantState secondCombatant = secondIsP1 ? ActivePlayerCombatant : ActiveOpponentCombatant;
-                BattleCombatantState secondTargetCombatant = secondIsP1 ? ActiveOpponentCombatant : ActivePlayerCombatant;
-
-                // Smoothly zoom toward Second Attacker and EXACTLY CENTER it on screen
-                if (battleCamera != null)
-                {
-                    battleCamera.FocusOnCharacter(secondEntity, null, 0.8f);
-                }
-                yield return new WaitForSeconds(0.95f);
-
-                // Play COMPLETE second ability animation
-                bool secondDone = false;
-                ExecuteSingleAbility(secondCombatant, secondTargetCombatant, secondEntity, secondTargetEntity, plan.SecondAbilityIndex, secondIsP1, () =>
-                {
-                    secondDone = true;
-                });
-
-                while (!secondDone)
-                {
-                    yield return null;
-                }
-
+                yield return StartCoroutine(ExecutePlannedStepRoutine(plan.Step2, isFirstStep: false));
                 if (battleCamera != null) battleCamera.StopLiveFollow();
-                serverAuthority.ConfirmSecondExecutionCompleted(plan.SecondExecutionId);
+                serverAuthority.ConfirmSecondExecutionCompleted(plan.Step2.ExecutionId);
             }
 
             // =========================================================================
-            // STEP 5: BOTH ABILITIES COMPLETELY FINISHED -> SHARED VIEW -> TURN COMPLETED
+            // TURN COMPLETE: RETURN TO SHARED VIEW -> CHECK BATTLE END -> TURN COMPLETED
             // =========================================================================
             if (battleCamera != null)
             {
@@ -731,7 +776,6 @@ namespace Clashura.Battle
             }
             yield return new WaitForSeconds(0.95f);
 
-            // Check battle-ending condition after second attack
             bool battleEnded = false;
             yield return StartCoroutine(CheckDefeatsAndAutoSwapRoutine((ended) => battleEnded = ended));
             if (battleEnded)
@@ -753,16 +797,170 @@ namespace Clashura.Battle
             yield return new WaitForSeconds(1.65f);
 
             // =========================================================================
-            // STEP 6: ADVANCE TO NEXT TURN & RESET 60-SECOND SELECTION TIMER
+            // NEXT TURN: ADVANCE RESOURCES & COOLDOWNS -> RE-CENTER LOCAL PLAYER -> 60s TIMER
             // =========================================================================
             AdvanceTurnResourcesAndCooldowns();
             _isExecutingTurn = false;
 
-            // Smoothly re-focus & center the local player and begin Turn N+1!
             yield return StartCoroutine(FocusLocalPlayerAndStartTurnRoutine());
         }
 
-        private void ExecuteSingleAbility(BattleCombatantState attacker, BattleCombatantState defender,
+        private IEnumerator ExecutePlannedStepRoutine(PlannedTurnStep step, bool isFirstStep)
+        {
+            if (step == null) yield break;
+
+            bool actorIsP1 = (step.ActorSlot == 1);
+            currentTurnState = actorIsP1 ? BattleTurnState.PLAYER_ABILITY_EXECUTION : BattleTurnState.OPPONENT_ABILITY_EXECUTION;
+
+            string actorName = actorIsP1 ? _playerDisplayName : _opponentDisplayName;
+            BattleNotificationTheme theme = actorIsP1 ? BattleNotificationTheme.Player1 : BattleNotificationTheme.Player2;
+            Color statusCol = actorIsP1 ? new Color(0.35f, 0.9f, 1f) : new Color(1f, 0.45f, 0.45f);
+
+            BattleCharacterEntity2D actorEntity = actorIsP1 ? playerEntity : opponentEntity;
+            BattleCharacterEntity2D targetEntity = actorIsP1 ? opponentEntity : playerEntity;
+
+            if (step.ActionType == TurnActionType.Swap)
+            {
+                // =================================================================
+                // AUTHORITATIVE SWAP EXECUTION (CENTERED CAMERA + FULL HERO ROTATION)
+                // =================================================================
+                _isSwappingPlayer = true;
+
+                if (battleUI != null)
+                {
+                    string orderLabel = isFirstStep ? $"{actorName} SWAPS FIRST!" : $"{actorName} SWAPS NEXT!";
+                    battleUI.ShowBattleNotification(orderLabel, theme, 1.4f);
+                    battleUI.SetStatusMessage($"{actorName} SWAPPING HERO...", statusCol);
+                }
+
+                // Focus & EXACTLY CENTER camera on the swapping character
+                if (battleCamera != null)
+                {
+                    battleCamera.FocusOnCharacter(actorEntity, null, 0.75f);
+                }
+                yield return new WaitForSeconds(0.85f);
+
+                // Play exit animation of outgoing hero
+                if (actorEntity != null)
+                {
+                    actorEntity.PlayExitAnimation();
+                }
+                yield return new WaitForSeconds(0.38f);
+
+                // Rotate previous active character to the END of that player's rotation and activate next waiting alive hero
+                var team = actorIsP1 ? _playerTeam : _opponentTeam;
+                bool rotated = RotateTeamToNextAlive(team);
+                if (rotated)
+                {
+                    if (actorIsP1)
+                    {
+                        _playerActiveIndex = 0;
+                        SpawnActiveHero(playerEntity, ActivePlayerCombatant, true, playerSpawnPos, true);
+                    }
+                    else
+                    {
+                        _opponentActiveIndex = 0;
+                        SpawnActiveHero(opponentEntity, ActiveOpponentCombatant, false, opponentSpawnPos, true);
+                    }
+
+                    SetupBothNameplates();
+                    RefreshUI();
+
+                    // Re-center camera cleanly onto the newly spawned active hero sprite
+                    if (battleCamera != null)
+                    {
+                        battleCamera.FocusOnCharacter(actorEntity, null, 0.45f);
+                    }
+
+                    string newHeroName = actorIsP1
+                        ? (ActivePlayerCombatant != null ? ActivePlayerCombatant.CharacterName : "Hero")
+                        : (ActiveOpponentCombatant != null ? ActiveOpponentCombatant.CharacterName : "Rival");
+
+                    if (battleUI != null)
+                    {
+                        battleUI.ShowBattleNotification($"{actorName} SENT OUT {newHeroName}!", theme, 1.3f);
+                        battleUI.SetStatusMessage($"{newHeroName} ENTERS THE ARENA!", statusCol);
+                    }
+                    Debug.Log($"[ClashuraBattle] Server SWAP complete ({step.ExecutionId}): {actorName} -> {newHeroName}");
+                }
+
+                // Wait until full entrance animation completes, then transition new hero from ENTRY -> GAMEPLAY_IDLE fighting stance!
+                yield return new WaitForSeconds(0.75f);
+                if (actorEntity != null) actorEntity.TransitionToGameplayStance();
+                _isSwappingPlayer = false;
+                yield break;
+            }
+
+            if (step.ActionType == TurnActionType.Defence)
+            {
+                // =================================================================
+                // AUTHORITATIVE DEFENCE STANCE ACTIVATION (-75% NEXT INCOMING HIT)
+                // =================================================================
+                serverAuthority.ActivateDefenceStance(step.ActorSlot, step.ExecutionId);
+
+                if (battleUI != null)
+                {
+                    battleUI.ShowBattleNotification($"{actorName} DEFENCE ACTIVE! (NEXT HIT: 25% DMG)", theme, 1.45f);
+                    battleUI.SetStatusMessage($"{actorName} GUARDING (-75% DMG)", new Color(0.24f, 0.96f, 0.86f));
+                }
+
+                if (battleCamera != null)
+                {
+                    battleCamera.FocusOnCharacter(actorEntity, null, 0.65f);
+                }
+                RefreshUI();
+                yield return new WaitForSeconds(1.05f);
+                yield break;
+            }
+
+            // =====================================================================
+            // AUTHORITATIVE OFFENSIVE ABILITY EXECUTION (CHECK TURN DISRUPTION FIRST!)
+            // =====================================================================
+            if (serverAuthority.ConsumeTurnDisruption(step.ActorSlot, out string disruptLabel))
+            {
+                if (battleCamera != null) battleCamera.FocusOnCharacter(actorEntity, null, 0.70f);
+                if (battleUI != null)
+                {
+                    battleUI.ShowBattleNotification($"{actorName} {disruptLabel} — ACTION SKIPPED!", BattleNotificationTheme.Warning, 1.55f);
+                    battleUI.SetStatusMessage($"{actorName} DISRUPTED!", new Color(1f, 0.65f, 0.25f));
+                }
+                if (actorEntity != null) actorEntity.PlayHitReaction();
+                RefreshUI();
+                yield return new WaitForSeconds(1.35f);
+                yield break;
+            }
+
+            BattleCombatantState attackerCombatant = actorIsP1 ? ActivePlayerCombatant : ActiveOpponentCombatant;
+            BattleCombatantState defenderCombatant = actorIsP1 ? ActiveOpponentCombatant : ActivePlayerCombatant;
+
+            if (battleUI != null)
+            {
+                battleUI.ShowAbilityActivationNotification(actorName, step.ColorIdentity, step.AbilityName, step.ConfiguredAbilityPower, isFirstStep, 1.50f);
+                string colTag = AbilityColorPalette.GetDisplayName(step.ColorIdentity);
+                battleUI.SetStatusMessage($"[{colTag}] {actorName}: {step.AbilityName}", AbilityColorPalette.GetPrimaryColor(step.ColorIdentity));
+            }
+
+            // Smoothly zoom toward Attacker and EXACTLY CENTER it on screen
+            if (battleCamera != null)
+            {
+                battleCamera.FocusOnCharacter(actorEntity, null, 0.78f);
+            }
+            yield return new WaitForSeconds(0.92f);
+
+            // Play COMPLETE ability animation (full melee run or flying projectile + camera live follow + server impact + hit reaction + return)
+            bool actionDone = false;
+            ExecuteSingleAbility(step.ExecutionId, attackerCombatant, defenderCombatant, actorEntity, targetEntity, step.AbilityIndex, actorIsP1, () =>
+            {
+                actionDone = true;
+            });
+
+            while (!actionDone)
+            {
+                yield return null;
+            }
+        }
+
+        private void ExecuteSingleAbility(string executionId, BattleCombatantState attacker, BattleCombatantState defender,
             BattleCharacterEntity2D attackerEntity, BattleCharacterEntity2D defenderEntity,
             int abilityIndex, bool isPlayer1, Action onComplete)
         {
@@ -773,58 +971,107 @@ namespace Clashura.Battle
             }
 
             bool isUltimate = (abilityIndex == 3);
-            int baseDamage = CalculateAbilityDamage(attacker, abilityIndex, isUltimate);
+            AbilityDataSO ab = (attacker.Abilities != null && abilityIndex >= 0 && abilityIndex < attacker.Abilities.Length) ? attacker.Abilities[abilityIndex] : null;
+            int energyCost = ab != null ? ab.EnergyCost : (isUltimate ? 160 : 45);
 
-            // Deduct small energy per special ability & trigger cooldown cleanly
-            if (isPlayer1) _playerEnergy = Mathf.Max(0, _playerEnergy - (isUltimate ? 25 : 10));
-            else _opponentEnergy = Mathf.Max(0, _opponentEnergy - (isUltimate ? 25 : 10));
+            // Consume configured ability energy cost & apply cooldown
+            if (isPlayer1) _playerEnergy = Mathf.Max(0, _playerEnergy - energyCost);
+            else _opponentEnergy = Mathf.Max(0, _opponentEnergy - energyCost);
+            attacker.TriggerAbilityCooldown(abilityIndex);
+
+            Action resolveHitOnServer = () =>
+            {
+                int attackerSlot = isPlayer1 ? 1 : 2;
+                int defenderSlot = isPlayer1 ? 2 : 1;
+                int defEnergy = isPlayer1 ? _opponentEnergy : _playerEnergy;
+
+                AuthoritativeImpactResult impact = serverAuthority.ResolveAuthoritativeImpact(
+                    executionId,
+                    attackerSlot,
+                    defenderSlot,
+                    attacker,
+                    defender,
+                    abilityIndex,
+                    ref defEnergy);
+
+                if (impact.WasDuplicateIgnored) return;
+
+                if (isPlayer1)
+                {
+                    _opponentEnergy = defEnergy;
+                    _playerPoints += impact.ScoreAwarded;
+                    _opponentPoints += impact.DefenderGuardScoreBonus;
+                }
+                else
+                {
+                    _playerEnergy = defEnergy;
+                    _opponentPoints += impact.ScoreAwarded;
+                    _playerPoints += impact.DefenderGuardScoreBonus;
+                }
+
+                if (impact.WasDefended && battleUI != null)
+                {
+                    string defName = isPlayer1 ? _opponentDisplayName : _playerDisplayName;
+                    battleUI.ShowBattleNotification($"{defName} DEFENDED! (-75% DMG · REDUCED PUNISHMENT)", BattleNotificationTheme.BothSelected, 1.45f);
+                }
+
+                if (defenderEntity != null)
+                {
+                    // Deterministic attack-to-damage-pose mapping from attacker's AbilityDataSO (never random!)
+                    IncomingAttackImpactType impactType = (attackerEntity != null && attackerEntity.PoseController != null)
+                        ? attackerEntity.PoseController.GetImpactTypeForAbility(abilityIndex, ab, isUltimate || impact.IsCritical)
+                        : (isUltimate ? IncomingAttackImpactType.Knockback : IncomingAttackImpactType.Body);
+
+                    defenderEntity.PlayHitReaction(impactType, isFatal: defender.IsDefeated);
+                    if (battleUI != null)
+                    {
+                        battleUI.SpawnFloatingDamage(
+                            defenderEntity.GetVisualCenterWorldPos(),
+                            impact.FinalDamageDealt,
+                            isUltimate || impact.IsCritical,
+                            impact.SummaryTag,
+                            impact.ScoreAwarded);
+                    }
+                }
+
+                if (isPlayer1)
+                {
+                    if (!isUltimate)
+                    {
+                        _playerSuccessfulHits++;
+                        _playerRageEnergy = Mathf.Min(100f, _playerRageEnergy + 25f);
+                    }
+                    else
+                    {
+                        _playerRageEnergy = 0f;
+                        _playerSuccessfulHits = 0;
+                        if (battleCamera != null) battleCamera.TriggerScreenShake(0.35f, 0.42f);
+                    }
+                }
+                else
+                {
+                    if (!isUltimate)
+                    {
+                        _opponentSuccessfulHits++;
+                        _opponentRageEnergy = Mathf.Min(100f, _opponentRageEnergy + 25f);
+                    }
+                    else
+                    {
+                        _opponentRageEnergy = 0f;
+                        _opponentSuccessfulHits = 0;
+                        if (battleCamera != null) battleCamera.TriggerScreenShake(0.35f, 0.42f);
+                    }
+                }
+
+                RefreshUI();
+            };
 
             if (attackerEntity != null && defenderEntity != null)
             {
                 attackerEntity.PlayAbilityAnimation(
                     abilityIndex,
                     defenderEntity.HomePosition,
-                    onHit: () =>
-                    {
-                        int dealtDamage = defender.TakeDamage(baseDamage);
-                        defenderEntity.PlayHitReaction();
-
-                        if (battleUI != null)
-                        {
-                            battleUI.SpawnFloatingDamage(defenderEntity.GetVisualCenterWorldPos(), dealtDamage, isUltimate);
-                        }
-
-                        if (isPlayer1)
-                        {
-                            if (!isUltimate)
-                            {
-                                _playerSuccessfulHits++;
-                                _playerRageEnergy = Mathf.Min(100f, _playerRageEnergy + 25f);
-                            }
-                            else
-                            {
-                                _playerRageEnergy = 0f;
-                                _playerSuccessfulHits = 0;
-                                if (battleCamera != null) battleCamera.TriggerScreenShake(0.35f, 0.42f);
-                            }
-                        }
-                        else
-                        {
-                            if (!isUltimate)
-                            {
-                                _opponentSuccessfulHits++;
-                                _opponentRageEnergy = Mathf.Min(100f, _opponentRageEnergy + 25f);
-                            }
-                            else
-                            {
-                                _opponentRageEnergy = 0f;
-                                _opponentSuccessfulHits = 0;
-                                if (battleCamera != null) battleCamera.TriggerScreenShake(0.35f, 0.42f);
-                            }
-                        }
-
-                        RefreshUI();
-                    },
+                    onHit: resolveHitOnServer,
                     onComplete: () =>
                     {
                         onComplete?.Invoke();
@@ -847,31 +1094,31 @@ namespace Clashura.Battle
             }
             else
             {
-                defender.TakeDamage(baseDamage);
-                RefreshUI();
+                resolveHitOnServer();
                 onComplete?.Invoke();
-            }
-        }
-
-        private int CalculateAbilityDamage(BattleCombatantState attacker, int abilityIndex, bool isUltimate)
-        {
-            int atk = attacker.CharacterData != null ? attacker.CharacterData.BaseStats.Attack : 100;
-            switch (abilityIndex)
-            {
-                case 0: return Mathf.RoundToInt(atk * 2.5f);
-                case 1: return Mathf.RoundToInt(atk * 3.8f);
-                case 2: return Mathf.RoundToInt(atk * 5.2f);
-                case 3: return Mathf.RoundToInt(atk * 9.5f);
-                default: return atk * 2;
             }
         }
 
         private void AdvanceTurnResourcesAndCooldowns()
         {
+            // Server-authoritative end-of-turn DoT ticks, normal (+125) vs EnergyReduction (+25) energy gains, and duration expiry!
+            EndOfTurnStatusSummary statusSummary = serverAuthority.ProcessEndOfTurnStatusEffects(ActivePlayerCombatant, ActiveOpponentCombatant);
+
+            if (statusSummary.Player1DotDamage > 0 && playerEntity != null && battleUI != null)
+            {
+                battleUI.SpawnFloatingDamage(playerEntity.GetVisualCenterWorldPos(), statusSummary.Player1DotDamage, false, "DoT TICK");
+                playerEntity.PlayHitReaction(IncomingAttackImpactType.Energy, isFatal: ActivePlayerCombatant != null && ActivePlayerCombatant.IsDefeated);
+            }
+            if (statusSummary.Player2DotDamage > 0 && opponentEntity != null && battleUI != null)
+            {
+                battleUI.SpawnFloatingDamage(opponentEntity.GetVisualCenterWorldPos(), statusSummary.Player2DotDamage, false, "DoT TICK");
+                opponentEntity.PlayHitReaction(IncomingAttackImpactType.Energy, isFatal: ActiveOpponentCombatant != null && ActiveOpponentCombatant.IsDefeated);
+            }
+
             _currentTurn++;
             _playerPips = Mathf.Min(16, _playerPips + 2);
-            _playerEnergy = Mathf.Min(100, _playerEnergy + 15);
-            _opponentEnergy = Mathf.Min(100, _opponentEnergy + 15);
+            _playerEnergy = Mathf.Min(ClashuraBattleServerAuthority.MaxBattleEnergy, _playerEnergy + statusSummary.Player1EnergyGain);
+            _opponentEnergy = Mathf.Min(ClashuraBattleServerAuthority.MaxBattleEnergy, _opponentEnergy + statusSummary.Player2EnergyGain);
 
             foreach (var c in _playerTeam) c?.UpdateCooldowns(2f);
             foreach (var c in _opponentTeam) c?.UpdateCooldowns(2f);
@@ -940,12 +1187,14 @@ namespace Clashura.Battle
 
             if (isPlayer1)
             {
-                _playerActiveIndex = nextIndex;
+                RotateTeamToNextAlive(_playerTeam);
+                _playerActiveIndex = 0;
                 SpawnActiveHero(playerEntity, ActivePlayerCombatant, true, playerSpawnPos, true);
             }
             else
             {
-                _opponentActiveIndex = nextIndex;
+                RotateTeamToNextAlive(_opponentTeam);
+                _opponentActiveIndex = 0;
                 SpawnActiveHero(opponentEntity, ActiveOpponentCombatant, false, opponentSpawnPos, true);
             }
 
@@ -959,12 +1208,25 @@ namespace Clashura.Battle
                 battleUI.ShowBattleNotification($"{owner} SENDS OUT {heroName}!", isPlayer1 ? BattleNotificationTheme.Player1 : BattleNotificationTheme.Player2, 1.4f);
             }
             yield return new WaitForSeconds(0.75f);
+            if (entity != null) entity.TransitionToGameplayStance();
         }
 
         private void TriggerBattleEnd(int winnerSlot)
         {
             currentTurnState = BattleTurnState.BATTLE_ENDED;
             serverAuthority.MarkBattleEnded(winnerSlot);
+
+            // Automatic Victory & Death end-state poses confirmed by authoritative battle system!
+            if (winnerSlot == 1)
+            {
+                if (playerEntity != null) playerEntity.PlayVictoryCelebration();
+                if (opponentEntity != null) opponentEntity.PlayDeathReaction();
+            }
+            else
+            {
+                if (opponentEntity != null) opponentEntity.PlayVictoryCelebration();
+                if (playerEntity != null) playerEntity.PlayDeathReaction();
+            }
 
             if (battleCamera != null) battleCamera.ShowDuelOverview(null, 0.9f);
 
@@ -993,49 +1255,44 @@ namespace Clashura.Battle
 
         #endregion
 
-        #region Character Swap
+        #region Character Swap & Rotation Helpers
 
+        /// <summary>
+        /// Public entrypoint wired to the SWAP UI button and [SPACE] key.
+        /// Routes strictly through ClashuraBattleServerAuthority (NEVER swaps immediately).
+        /// </summary>
         public void ExecutePlayerSwap()
         {
-            if (currentTurnState != BattleTurnState.ABILITY_SELECTION)
-            {
-                Debug.Log("[Battle] Characters can only swap during ABILITY_SELECTION before choosing an ability.");
-                return;
-            }
-
-            int localSlot = isLocalPlayerOnLeft ? 1 : 2;
-            if ((localSlot == 1 && serverAuthority.HasPlayer1Selected) || (localSlot == 2 && serverAuthority.HasPlayer2Selected))
-            {
-                return;
-            }
-
-            if (_isSwappingPlayer || _playerTeam.Count < 2) return;
-
-            int nextIndex = FindNextAliveIndex(_playerTeam, _playerActiveIndex);
-            if (nextIndex < 0) return;
-
-            StartCoroutine(PlayerSwapRoutine(nextIndex));
+            OnPlayerSwapButtonClicked();
         }
 
-        private IEnumerator PlayerSwapRoutine(int nextIndex)
+        private bool HasAliveReserve(List<BattleCombatantState> team, int currentIdx)
         {
-            _isSwappingPlayer = true;
+            return FindNextAliveIndex(team, currentIdx) >= 0;
+        }
 
-            if (playerEntity != null)
+        /// <summary>
+        /// Moves the previous active character (index 0) to the END of that player's rotation
+        /// and advances until index 0 is the next waiting alive hero.
+        /// </summary>
+        private bool RotateTeamToNextAlive(List<BattleCombatantState> team)
+        {
+            if (team == null || team.Count < 2) return false;
+
+            int attempts = 0;
+            while (attempts < team.Count)
             {
-                playerEntity.PlayExitAnimation();
+                var outgoing = team[0];
+                team.RemoveAt(0);
+                team.Add(outgoing);
+                attempts++;
+
+                if (team[0] != null && !team[0].IsDefeated)
+                {
+                    return true;
+                }
             }
-
-            yield return new WaitForSeconds(0.32f);
-
-            _playerActiveIndex = nextIndex;
-            SpawnActiveHero(playerEntity, ActivePlayerCombatant, true, playerSpawnPos, true);
-            SetupBothNameplates();
-
-            yield return new WaitForSeconds(0.22f);
-
-            _isSwappingPlayer = false;
-            RefreshUI();
+            return false;
         }
 
         #endregion
@@ -1067,24 +1324,48 @@ namespace Clashura.Battle
             var player = ActivePlayerCombatant;
             var opponent = ActiveOpponentCombatant;
 
+            int maxEn = ClashuraBattleServerAuthority.MaxBattleEnergy;
+
             if (player != null)
             {
-                string pChar = player.CharacterData != null ? $"{player.CharacterData.CharacterName} ({player.CharacterData.Role})" : "Hero";
-                battleUI.UpdatePlayerHUD(_playerDisplayName, pChar, player.CurrentHp, player.MaxHp, _playerPoints, _playerEnergy);
+                string pChar = player.CharacterData != null ? $"{player.CharacterData.CharacterName} · {player.CharacterData.Role}" : "Hero";
+                Sprite pPortrait = player.CharacterData != null ? (player.CharacterData.Portrait != null ? player.CharacterData.Portrait : player.CharacterData.SelectionArtwork) : null;
+                battleUI.UpdatePlayerHUD(_playerDisplayName, pChar, player.CurrentHp, player.MaxHp, _playerPoints, _playerEnergy, maxEn, pPortrait);
             }
 
             if (opponent != null)
             {
-                string oChar = opponent.CharacterData != null ? $"{opponent.CharacterData.CharacterName} ({opponent.CharacterData.Role})" : "Rival";
-                battleUI.UpdateOpponentHUD(_opponentDisplayName, oChar, opponent.CurrentHp, opponent.MaxHp, _opponentPoints, _opponentEnergy);
+                string oChar = opponent.CharacterData != null ? $"{opponent.CharacterData.CharacterName} · {opponent.CharacterData.Role}" : "Rival";
+                Sprite oPortrait = opponent.CharacterData != null ? (opponent.CharacterData.Portrait != null ? opponent.CharacterData.Portrait : opponent.CharacterData.SelectionArtwork) : null;
+                battleUI.UpdateOpponentHUD(_opponentDisplayName, oChar, opponent.CurrentHp, opponent.MaxHp, _opponentPoints, _opponentEnergy, maxEn, oPortrait);
             }
 
-            int nextIdx = FindNextAliveIndex(_playerTeam, _playerActiveIndex);
-            string nextName = (nextIdx >= 0 && _playerTeam[nextIdx].CharacterData != null)
-                ? _playerTeam[nextIdx].CharacterData.CharacterName
-                : "None";
+            if (serverAuthority != null)
+            {
+                battleUI.UpdateActiveStatusBadges(
+                    serverAuthority.Player1Statuses,
+                    serverAuthority.Player2Statuses,
+                    serverAuthority.IsPlayer1DefenceActive,
+                    serverAuthority.IsPlayer2DefenceActive);
+            }
 
-            battleUI.UpdateAbilityDeck(player, _playerSuccessfulHits, _playerRageEnergy, nextName);
+            var localTeam = isLocalPlayerOnLeft ? _playerTeam : _opponentTeam;
+            int localActiveIdx = isLocalPlayerOnLeft ? _playerActiveIndex : _opponentActiveIndex;
+            var localCombatant = isLocalPlayerOnLeft ? player : opponent;
+            int localHits = isLocalPlayerOnLeft ? _playerSuccessfulHits : _opponentSuccessfulHits;
+            float localRage = isLocalPlayerOnLeft ? _playerRageEnergy : _opponentRageEnergy;
+            int localSlot = isLocalPlayerOnLeft ? 1 : 2;
+            int localEnergy = isLocalPlayerOnLeft ? _playerEnergy : _opponentEnergy;
+
+            int nextIdx = FindNextAliveIndex(localTeam, localActiveIdx);
+            string nextName = (nextIdx >= 0 && localTeam[nextIdx].CharacterData != null)
+                ? localTeam[nextIdx].CharacterData.CharacterName
+                : "None";
+            Sprite nextPortrait = (nextIdx >= 0 && localTeam[nextIdx].CharacterData != null)
+                ? (localTeam[nextIdx].CharacterData.Portrait != null ? localTeam[nextIdx].CharacterData.Portrait : localTeam[nextIdx].CharacterData.SelectionArtwork)
+                : null;
+
+            battleUI.UpdateAbilityDeck(localCombatant, localHits, localRage, nextName, nextPortrait, serverAuthority, localSlot, localEnergy);
         }
 
         #endregion

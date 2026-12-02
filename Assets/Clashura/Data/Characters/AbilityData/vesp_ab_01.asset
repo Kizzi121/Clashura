@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: vesp_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_18
+  characterName: Vesper
   abilityId: vesp_ab_01
   abilityName: Void Stiletto
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: 155d1b9ef6ec3a34195d9eaced9d8f44, type: 3}
-  description: Rapid dual dagger punctures ignoring base armor.
+  description: Shadowfang ambush steals 70 Energy straight from the opponent.
   abilityType: 1
   cooldown: 2
+  baseDamage: 138
+  abilityPower: 145
+  abilityScoreValue: 86
+  attackPriority: 17
+  criticalChance: 0.22
+  criticalMultiplier: 1.5
+  energyCost: 45
+  counterColors: 01000000
+  counterDamageMultiplier: 1.31
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.13
+  specialEffect: 13
+  specialEffectValue: 70
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: EN DRAIN -70
+    statusDescription: Shadowfang ambush steals 70 Energy straight from the opponent.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_ShadowFang
+  vfxReference: VFX_Yellow_DuskStrike

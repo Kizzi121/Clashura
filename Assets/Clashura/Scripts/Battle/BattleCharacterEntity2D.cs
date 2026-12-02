@@ -22,6 +22,9 @@ namespace Clashura.Battle
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private SpriteRenderer shadowRenderer;
         [SerializeField] private GameObject hitEffectPrefab;
+        [SerializeField] private CharacterPoseController2D activePoseController;
+
+        private GameObject _activePrefabRig;
 
         [Header("State")]
         [SerializeField] private bool isPlayerSide = true;
@@ -47,17 +50,53 @@ namespace Clashura.Battle
 
         public bool IsPlayerSide => isPlayerSide;
         public bool IsVisualVisible => isVisualVisible;
-        public SpriteRenderer MainRenderer => spriteRenderer;
+        public SpriteRenderer MainRenderer => activePoseController != null && activePoseController.ActiveSpriteRenderer != null ? activePoseController.ActiveSpriteRenderer : spriteRenderer;
+        public CharacterPoseController2D PoseController => activePoseController;
         public Vector3 HomePosition => _homePosition;
 
         public void SetVisualVisibility(bool isVisible)
         {
             isVisualVisible = isVisible;
-            if (spriteRenderer != null) spriteRenderer.enabled = isVisible;
+            if (activePoseController != null)
+            {
+                activePoseController.SetAllRenderersVisible(isVisible);
+                if (spriteRenderer != null) spriteRenderer.enabled = false;
+            }
+            else if (spriteRenderer != null)
+            {
+                spriteRenderer.enabled = isVisible;
+            }
             if (shadowRenderer != null) shadowRenderer.enabled = isVisible;
             if (_sparksContainer != null) _sparksContainer.SetActive(isVisible);
             if (_energyOrbContainer != null) _energyOrbContainer.SetActive(isVisible);
             if (_nameplateRoot != null) _nameplateRoot.SetActive(isVisible);
+        }
+
+        /// <summary>
+        /// Transitions character from ENTRY pose into permanent aggressive GAMEPLAY_IDLE fighting stance.
+        /// </summary>
+        public void TransitionToGameplayStance()
+        {
+            if (activePoseController != null)
+            {
+                activePoseController.EnterGameplayIdle();
+            }
+        }
+
+        public void PlayDeathReaction()
+        {
+            if (activePoseController != null)
+            {
+                activePoseController.PlayDeathPose();
+            }
+        }
+
+        public void PlayVictoryCelebration()
+        {
+            if (activePoseController != null)
+            {
+                activePoseController.PlayVictoryPose();
+            }
         }
 
         private void Awake()
@@ -76,8 +115,10 @@ namespace Clashura.Battle
 
         private void Update()
         {
-            // Subtle 2D procedural breathing animation when idle
-            if (!_isAttacking && spriteRenderer != null && spriteRenderer.sprite != null)
+            // Subtle 2D procedural breathing animation when idle and alive (never overrides DEATH pose!)
+            bool isDead = activePoseController != null && activePoseController.IsDead;
+            var activeSr = MainRenderer;
+            if (!_isAttacking && !isDead && activeSr != null && activeSr.sprite != null)
             {
                 float breath = Mathf.Sin(Time.time * 2.8f) * 0.02f;
                 transform.localScale = new Vector3(
@@ -302,7 +343,9 @@ namespace Clashura.Battle
         }
 
         /// <summary>
-        /// Sets up the character sprite using the original complete sprite.
+        /// Sets up the character inside BattleCharacterEntity2D using its official Main Prefab
+        /// (Character2D_<Name>.prefab) with its complete 15-pose Character_Visuals hierarchy and
+        /// automatic CharacterPoseController2D (starting in ENTRY pose).
         /// </summary>
         public void SetupCharacter(CharacterDataSO data, bool isPlayer, Vector3 position, bool isVisible = true)
         {
@@ -311,49 +354,91 @@ namespace Clashura.Battle
             transform.position = position;
 
             if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+            int sortOrder = spriteRenderer != null ? spriteRenderer.sortingOrder : 10;
 
-            // Prefer high-res original character artwork (Artwork_<Name>.png), fallback to CharacterSprite
-            if (data != null && data.SelectionArtwork != null)
+            // Clean up previous character rig so swapping never leaves duplicate GameObjects
+            if (_activePrefabRig != null)
             {
-                spriteRenderer.sprite = data.SelectionArtwork;
-            }
-            else if (data != null && data.CharacterSprite != null)
-            {
-                spriteRenderer.sprite = data.CharacterSprite;
+                Destroy(_activePrefabRig);
+                _activePrefabRig = null;
+                activePoseController = null;
             }
 
-            // Target world-space height ~5.2 units so characters look larger, clearer, and impressive especially on Android
-            // Maintains exact original sprite proportions without stretching or shrinking.
-            float targetHeight = 5.2f;
-            if (spriteRenderer.sprite != null && spriteRenderer.sprite.rect.height > 0)
+            bool usingPrefabPoseRig = false;
+            if (data != null && data.CharacterPrefab2D != null)
             {
-                float spriteWorldH = spriteRenderer.sprite.rect.height / spriteRenderer.sprite.pixelsPerUnit;
-                baseScaleFactor = Mathf.Clamp(targetHeight / spriteWorldH, 0.25f, 6.0f);
+                _activePrefabRig = Instantiate(data.CharacterPrefab2D, transform);
+                _activePrefabRig.name = $"ActiveRig_{data.CharacterName}";
+                _activePrefabRig.transform.localPosition = Vector3.zero;
+                _activePrefabRig.transform.localRotation = Quaternion.identity;
+                _activePrefabRig.transform.localScale = Vector3.one;
+
+                // Keep 2D turn combat physics deterministic (no falling/colliding)
+                var rb = _activePrefabRig.GetComponent<Rigidbody2D>();
+                if (rb != null) rb.simulated = false;
+                var col = _activePrefabRig.GetComponent<Collider2D>();
+                if (col != null) col.enabled = false;
+
+                activePoseController = _activePrefabRig.GetComponent<CharacterPoseController2D>();
+                if (activePoseController != null)
+                {
+                    activePoseController.ResetForBattleEntry(sortOrder);
+                    if (spriteRenderer != null) spriteRenderer.enabled = false;
+                    usingPrefabPoseRig = true;
+                }
+                else
+                {
+                    Destroy(_activePrefabRig);
+                    _activePrefabRig = null;
+                }
+            }
+
+            if (!usingPrefabPoseRig)
+            {
+                if (spriteRenderer != null) spriteRenderer.enabled = true;
+                if (data != null && data.SelectionArtwork != null)
+                {
+                    spriteRenderer.sprite = data.SelectionArtwork;
+                }
+                else if (data != null && data.CharacterSprite != null)
+                {
+                    spriteRenderer.sprite = data.CharacterSprite;
+                }
+            }
+
+            // Target visible hero height ~5.2 world units (padded pose canvas keeps hero at 74% of 640px -> ~6.95 world canvas height)
+            Sprite refSprite = MainRenderer != null ? MainRenderer.sprite : null;
+            float targetCanvasHeight = usingPrefabPoseRig ? 6.95f : 5.2f;
+            if (refSprite != null && refSprite.rect.height > 0)
+            {
+                float spriteWorldH = refSprite.rect.height / refSprite.pixelsPerUnit;
+                baseScaleFactor = Mathf.Clamp(targetCanvasHeight / spriteWorldH, 0.25f, 6.0f);
             }
             else
             {
-                baseScaleFactor = 3.6f;
+                baseScaleFactor = 1.0f;
             }
 
             // Facing: Player faces right (+X), Opponent faces left (-X)
             transform.localScale = new Vector3((isPlayerSide ? 1f : -1f) * baseScaleFactor, baseScaleFactor, 1f);
-            spriteRenderer.color = _originalColor;
+            if (activePoseController != null) activePoseController.ResetAllTints();
+            else if (spriteRenderer != null) spriteRenderer.color = _originalColor;
 
-            // Adjust ground shadow for large character
+            // Adjust ground shadow beneath character feet
             EnsureShadow();
-            if (shadowRenderer != null && spriteRenderer.sprite != null)
+            if (shadowRenderer != null && refSprite != null)
             {
-                float halfH = (spriteRenderer.sprite.rect.height / spriteRenderer.sprite.pixelsPerUnit * baseScaleFactor) * 0.48f;
-                shadowRenderer.transform.localPosition = new Vector3(0f, -halfH, 0.1f);
-                shadowRenderer.transform.localScale = new Vector3(baseScaleFactor * 0.55f, baseScaleFactor * 0.18f, 1f);
+                float visualBodyHalfH = 2.55f;
+                shadowRenderer.transform.localPosition = new Vector3(0f, -visualBodyHalfH / baseScaleFactor, 0.1f);
+                shadowRenderer.transform.localScale = new Vector3(2.8f / baseScaleFactor, 0.85f / baseScaleFactor, 1f);
             }
 
-            // Adjust World-Space Nameplate floating above character head
+            // Adjust World-Space Nameplate floating cleanly above character head
             EnsureNameplate();
-            if (_nameplateRoot != null && spriteRenderer.sprite != null)
+            if (_nameplateRoot != null && refSprite != null)
             {
-                float halfH = (spriteRenderer.sprite.rect.height / spriteRenderer.sprite.pixelsPerUnit * baseScaleFactor) * 0.5f;
-                float localY = (halfH / baseScaleFactor) + 0.22f;
+                float headTopWorldOffset = 2.85f;
+                float localY = headTopWorldOffset / baseScaleFactor;
                 _nameplateRoot.transform.localPosition = new Vector3(0f, localY, -0.2f);
                 float targetWorldScale = 0.008f;
                 float s = targetWorldScale / (baseScaleFactor > 0.01f ? baseScaleFactor : 1f);
@@ -389,49 +474,63 @@ namespace Clashura.Battle
                 canvas.sortingOrder = (spriteRenderer != null ? spriteRenderer.sortingOrder : 10) + 20;
 
                 var rectTransform = _nameplateRoot.GetComponent<RectTransform>();
-                rectTransform.sizeDelta = new Vector2(280f, 65f);
+                rectTransform.sizeDelta = new Vector2(300f, 70f);
                 float targetWorldScale = 0.008f;
                 float s = targetWorldScale / (baseScaleFactor > 0.01f ? baseScaleFactor : 1f);
                 _nameplateRoot.transform.localScale = new Vector3((isPlayerSide ? 1f : -1f) * s, s, 1f);
 
-                // Background container
+                // Royal Midnight-Purple & Gold-Trimmed Background Container
                 var bgGo = new GameObject("BgPanel");
                 bgGo.transform.SetParent(_nameplateRoot.transform, false);
                 var bgImg = bgGo.AddComponent<UnityEngine.UI.Image>();
-                bgImg.color = new Color(0.02f, 0.06f, 0.12f, 0.92f);
+                bgImg.color = new Color(0.06f, 0.04f, 0.14f, 0.94f);
                 var bgOutline = bgGo.AddComponent<UnityEngine.UI.Outline>();
-                bgOutline.effectColor = isPlayerSide ? new Color(0.3f, 0.85f, 1f, 0.85f) : new Color(1f, 0.4f, 0.35f, 0.85f);
-                bgOutline.effectDistance = new Vector2(1.5f, -1.5f);
+                bgOutline.effectColor = isPlayerSide ? new Color(0.28f, 0.88f, 1f, 0.95f) : new Color(1f, 0.36f, 0.42f, 0.95f);
+                bgOutline.effectDistance = new Vector2(2f, -2f);
+                var bgShadow = bgGo.AddComponent<UnityEngine.UI.Shadow>();
+                bgShadow.effectColor = new Color(0.88f, 0.70f, 0.22f, 0.55f);
+                bgShadow.effectDistance = new Vector2(0f, -3f);
 
                 var bgRect = bgGo.GetComponent<RectTransform>();
                 bgRect.anchorMin = Vector2.zero;
                 bgRect.anchorMax = Vector2.one;
                 bgRect.sizeDelta = Vector2.zero;
 
-                // Player Name
+                // Top Gold Accent Hairline
+                var topAccent = new GameObject("TopAccent", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                topAccent.transform.SetParent(bgGo.transform, false);
+                var taRt = topAccent.GetComponent<RectTransform>();
+                taRt.anchorMin = new Vector2(0.08f, 1f);
+                taRt.anchorMax = new Vector2(0.92f, 1f);
+                taRt.pivot = new Vector2(0.5f, 1f);
+                taRt.sizeDelta = new Vector2(0f, 3f);
+                topAccent.GetComponent<UnityEngine.UI.Image>().color = new Color(0.96f, 0.80f, 0.28f, 0.95f);
+
+                // Player Name (Bold Royal Highlight)
                 var pNameGo = new GameObject("PlayerNameText");
                 pNameGo.transform.SetParent(_nameplateRoot.transform, false);
                 _nameplatePlayerNameText = pNameGo.AddComponent<TextMeshProUGUI>();
                 _nameplatePlayerNameText.alignment = TextAlignmentOptions.Center;
-                _nameplatePlayerNameText.fontSize = 28;
+                _nameplatePlayerNameText.fontSize = 27;
                 _nameplatePlayerNameText.fontStyle = FontStyles.Bold;
-                _nameplatePlayerNameText.color = isPlayerSide ? new Color(0.4f, 0.95f, 1f) : new Color(1f, 0.45f, 0.45f);
+                _nameplatePlayerNameText.characterSpacing = 1.5f;
+                _nameplatePlayerNameText.color = isPlayerSide ? new Color(0.45f, 0.96f, 1f) : new Color(1f, 0.50f, 0.52f);
                 var pRect = pNameGo.GetComponent<RectTransform>();
-                pRect.anchorMin = new Vector2(0f, 0.45f);
-                pRect.anchorMax = new Vector2(1f, 1f);
+                pRect.anchorMin = new Vector2(0f, 0.44f);
+                pRect.anchorMax = new Vector2(1f, 0.96f);
                 pRect.sizeDelta = Vector2.zero;
 
-                // Character Name
+                // Character Name (Warm Gold-White)
                 var cNameGo = new GameObject("CharNameText");
                 cNameGo.transform.SetParent(_nameplateRoot.transform, false);
                 _nameplateCharNameText = cNameGo.AddComponent<TextMeshProUGUI>();
                 _nameplateCharNameText.alignment = TextAlignmentOptions.Center;
-                _nameplateCharNameText.fontSize = 20;
-                _nameplateCharNameText.fontStyle = FontStyles.Normal;
-                _nameplateCharNameText.color = new Color(0.85f, 0.9f, 0.95f, 0.9f);
+                _nameplateCharNameText.fontSize = 19;
+                _nameplateCharNameText.fontStyle = FontStyles.Bold;
+                _nameplateCharNameText.color = new Color(0.98f, 0.90f, 0.65f, 0.95f);
                 var cRect = cNameGo.GetComponent<RectTransform>();
-                cRect.anchorMin = new Vector2(0f, 0f);
-                cRect.anchorMax = new Vector2(1f, 0.45f);
+                cRect.anchorMin = new Vector2(0f, 0.04f);
+                cRect.anchorMax = new Vector2(1f, 0.46f);
                 cRect.sizeDelta = Vector2.zero;
             }
         }
@@ -473,12 +572,7 @@ namespace Clashura.Battle
 
             Vector3 startPos = _homePosition + new Vector3(0f, 4.5f, 0f);
             transform.position = startPos;
-            if (spriteRenderer != null)
-            {
-                var c = _originalColor;
-                c.a = 0.2f;
-                spriteRenderer.color = c;
-            }
+            SetVisualAlpha(0.2f);
 
             float duration = 0.42f;
             float elapsed = 0f;
@@ -487,18 +581,26 @@ namespace Clashura.Battle
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
                 transform.position = Vector3.Lerp(startPos, _homePosition, Mathf.Clamp01(t * 1.2f));
-
-                if (spriteRenderer != null)
-                {
-                    var c = _originalColor;
-                    c.a = Mathf.Lerp(0.2f, 1f, t * 1.5f);
-                    spriteRenderer.color = c;
-                }
+                SetVisualAlpha(Mathf.Lerp(0.2f, 1f, t * 1.5f));
                 yield return null;
             }
 
             transform.position = _homePosition;
-            if (spriteRenderer != null) spriteRenderer.color = _originalColor;
+            SetVisualAlpha(1f);
+        }
+
+        private void SetVisualAlpha(float alpha)
+        {
+            if (activePoseController != null)
+            {
+                activePoseController.SetAllAlpha(alpha);
+            }
+            else if (spriteRenderer != null)
+            {
+                var c = _originalColor;
+                c.a = alpha;
+                spriteRenderer.color = c;
+            }
         }
 
         /// <summary>
@@ -529,12 +631,7 @@ namespace Clashura.Battle
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
                 transform.position = Vector3.Lerp(startPos, endPos, t);
-                if (spriteRenderer != null)
-                {
-                    var c = _originalColor;
-                    c.a = Mathf.Lerp(1f, 0f, t);
-                    spriteRenderer.color = c;
-                }
+                SetVisualAlpha(Mathf.Lerp(1f, 0f, t));
                 yield return null;
             }
 
@@ -585,9 +682,10 @@ namespace Clashura.Battle
         /// </summary>
         public Vector3 GetVisualCenterWorldPos()
         {
-            if (spriteRenderer != null && spriteRenderer.sprite != null)
+            var sr = MainRenderer;
+            if (sr != null && sr.sprite != null)
             {
-                return spriteRenderer.bounds.center;
+                return sr.bounds.center;
             }
             return transform.position;
         }
@@ -596,20 +694,35 @@ namespace Clashura.Battle
         {
             if (_actionRoutine != null) StopCoroutine(_actionRoutine);
 
+            // Automatically activate exact ABILITY_1..4 pose (locked against idle interruption until completion!)
+            if (activePoseController != null)
+            {
+                activePoseController.PlayAbilityPose(abilityIndex);
+            }
+
+            Action wrappedComplete = () =>
+            {
+                if (activePoseController != null)
+                {
+                    activePoseController.CompleteAbilityPose();
+                }
+                onComplete?.Invoke();
+            };
+
             if (abilityIndex == 2)
             {
                 // Ranged attack: visible fireball / solar energy projectile flying across battlefield
-                _actionRoutine = StartCoroutine(RangedAttackRoutine(targetPos, onHit, onComplete, onTravelStart, onTrackWorldPos));
+                _actionRoutine = StartCoroutine(RangedAttackRoutine(targetPos, onHit, wrappedComplete, onTravelStart, onTrackWorldPos));
             }
             else if (abilityIndex == 3)
             {
                 // Ultimate Rage Burst: luminous orb charging + high-speed meteor run across battlefield + colossal impact
-                _actionRoutine = StartCoroutine(MeleeAttackRoutine(targetPos, onHit, true, onComplete, onTravelStart, onTrackWorldPos));
+                _actionRoutine = StartCoroutine(MeleeAttackRoutine(targetPos, onHit, true, wrappedComplete, onTravelStart, onTrackWorldPos));
             }
             else
             {
                 // Melee strike / slash / bash: complete physical run across battlefield toward opponent + strike + return
-                _actionRoutine = StartCoroutine(MeleeAttackRoutine(targetPos, onHit, false, onComplete, onTravelStart, onTrackWorldPos));
+                _actionRoutine = StartCoroutine(MeleeAttackRoutine(targetPos, onHit, false, wrappedComplete, onTravelStart, onTrackWorldPos));
             }
         }
 
@@ -643,22 +756,29 @@ namespace Clashura.Battle
                 yield return null;
             }
 
-            // Step 2: Complete visible run / sprint across the entire battlefield toward opponent
+            // Step 2: Complete visible run / sprint across the entire battlefield toward opponent with heroic after-image trail
             float dashTime = isUltimate ? 0.62f : 0.56f;
             onTravelStart?.Invoke(dashTime);
             elapsed = 0f;
+            float ghostTimer = 0f;
             Vector3 startDashPos = transform.position;
 
             while (elapsed < dashTime)
             {
                 elapsed += Time.deltaTime;
+                ghostTimer += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / dashTime);
                 float easeT = t < 0.5f ? 2f * t * t : 1f - Mathf.Pow(-2f * t + 2f, 2f) * 0.5f;
-                // Subtle running stride bob so movement feels energetic and alive
                 float strideHop = Mathf.Abs(Mathf.Sin(t * Mathf.PI * 3f)) * 0.28f;
                 Vector3 nextPos = Vector3.Lerp(startDashPos, strikeDestination, easeT) + Vector3.up * strideHop;
                 transform.position = nextPos;
                 onTrackWorldPos?.Invoke(nextPos);
+
+                if (ghostTimer >= 0.08f)
+                {
+                    ghostTimer = 0f;
+                    SpawnDashGhost(isUltimate);
+                }
                 yield return null;
             }
             transform.position = strikeDestination;
@@ -746,15 +866,23 @@ namespace Clashura.Battle
             float flightDuration = 0.78f;
             onTravelStart?.Invoke(flightDuration);
             elapsed = 0f;
+            float sparkTimer = 0f;
 
             while (elapsed < flightDuration)
             {
                 elapsed += Time.deltaTime;
+                sparkTimer += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / flightDuration);
                 float arcY = Mathf.Sin(t * Mathf.PI) * 0.9f;
                 Vector3 currentFlightPos = Vector3.Lerp(startFlightPos, endFlightPos, t) + Vector3.up * arcY;
                 projGo.transform.position = currentFlightPos;
                 projGo.transform.Rotate(0f, 0f, (isPlayerSide ? -720f : 720f) * Time.deltaTime);
+
+                if (sparkTimer >= 0.045f)
+                {
+                    sparkTimer = 0f;
+                    SpawnProjectileEmber(currentFlightPos, projSr.sprite);
+                }
 
                 // Smoothly track the flying projectile across the battlefield!
                 onTrackWorldPos?.Invoke(currentFlightPos);
@@ -784,6 +912,76 @@ namespace Clashura.Battle
             onComplete?.Invoke();
         }
 
+        private void SpawnDashGhost(bool isUltimate)
+        {
+            var sr = MainRenderer;
+            if (sr == null || sr.sprite == null) return;
+            StartCoroutine(DashGhostRoutine(transform.position, transform.localScale, sr.sprite, sr.sortingOrder, isUltimate));
+        }
+
+        private IEnumerator DashGhostRoutine(Vector3 pos, Vector3 scale, Sprite ghostSprite, int baseSortOrder, bool isUltimate)
+        {
+            var ghostGo = new GameObject("DashTrailGhost");
+            ghostGo.transform.position = pos + new Vector3(0f, 0f, 0.05f);
+            ghostGo.transform.localScale = scale;
+
+            var sr = ghostGo.AddComponent<SpriteRenderer>();
+            sr.sprite = ghostSprite;
+            sr.sortingOrder = baseSortOrder - 2;
+            Color tint = isUltimate
+                ? new Color(1.0f, 0.84f, 0.28f, 0.42f)
+                : (isPlayerSide ? new Color(0.28f, 0.88f, 1.0f, 0.35f) : new Color(1.0f, 0.35f, 0.42f, 0.35f));
+            sr.color = tint;
+
+            float dur = 0.22f;
+            float elapsed = 0f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                var c = tint;
+                c.a = Mathf.Lerp(tint.a, 0f, elapsed / dur);
+                sr.color = c;
+                yield return null;
+            }
+            Destroy(ghostGo);
+        }
+
+        private void SpawnProjectileEmber(Vector3 pos, Sprite spr)
+        {
+            StartCoroutine(ProjectileEmberRoutine(pos, spr));
+        }
+
+        private IEnumerator ProjectileEmberRoutine(Vector3 pos, Sprite spr)
+        {
+            var emberGo = new GameObject("ProjectileEmber");
+            emberGo.transform.position = pos + new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), UnityEngine.Random.Range(-0.22f, 0.22f), 0.05f);
+            float startScale = UnityEngine.Random.Range(0.45f, 0.85f);
+            emberGo.transform.localScale = new Vector3(startScale, startScale, 1f);
+
+            var sr = emberGo.AddComponent<SpriteRenderer>();
+            sr.sprite = spr;
+            sr.sortingOrder = (spriteRenderer != null ? spriteRenderer.sortingOrder : 10) + 12;
+            Color col = isPlayerSide ? new Color(0.32f, 0.92f, 1f, 0.85f) : new Color(1f, 0.62f, 0.18f, 0.85f);
+            sr.color = col;
+
+            Vector3 drift = new Vector3(isPlayerSide ? -0.9f : 0.9f, UnityEngine.Random.Range(-0.6f, 0.8f), 0f);
+            float dur = 0.26f;
+            float elapsed = 0f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / dur);
+                emberGo.transform.position += drift * Time.deltaTime;
+                float s = Mathf.Lerp(startScale, 0.08f, t);
+                emberGo.transform.localScale = new Vector3(s, s, 1f);
+                var c = col;
+                c.a = Mathf.Lerp(0.85f, 0f, t);
+                sr.color = c;
+                yield return null;
+            }
+            Destroy(emberGo);
+        }
+
         private void SpawnImpactBurst(Vector3 targetPos, bool isUltimate)
         {
             StartCoroutine(ImpactBurstRoutine(targetPos, isUltimate));
@@ -791,15 +989,24 @@ namespace Clashura.Battle
 
         private IEnumerator ImpactBurstRoutine(Vector3 targetPos, bool isUltimate)
         {
+            Sprite projSprite = CreateProjectileSprite(isPlayerSide);
             GameObject burstGo = new GameObject("ImpactBurstVFX");
             burstGo.transform.position = targetPos + Vector3.up * 0.2f;
             var sr = burstGo.AddComponent<SpriteRenderer>();
-            sr.sprite = CreateProjectileSprite(isPlayerSide);
+            sr.sprite = projSprite;
             sr.sortingOrder = (spriteRenderer != null ? spriteRenderer.sortingOrder : 10) + 18;
             sr.color = isUltimate ? new Color(1f, 0.88f, 0.25f, 0.95f) : (isPlayerSide ? new Color(0.35f, 0.95f, 1f, 0.92f) : new Color(1f, 0.45f, 0.2f, 0.92f));
 
-            float duration = isUltimate ? 0.36f : 0.26f;
-            float maxScale = isUltimate ? 4.8f : 3.2f;
+            // Spawn 6 controlled directional spark particles radiating outward from impact
+            int sparkCount = isUltimate ? 10 : 6;
+            for (int i = 0; i < sparkCount; i++)
+            {
+                float angle = (i / (float)sparkCount) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.2f, 0.2f);
+                StartCoroutine(ImpactSparkRoutine(targetPos + Vector3.up * 0.2f, angle, projSprite, isUltimate));
+            }
+
+            float duration = isUltimate ? 0.38f : 0.28f;
+            float maxScale = isUltimate ? 5.2f : 3.4f;
             float elapsed = 0f;
 
             while (elapsed < duration)
@@ -817,6 +1024,36 @@ namespace Clashura.Battle
             Destroy(burstGo);
         }
 
+        private IEnumerator ImpactSparkRoutine(Vector3 origin, float angle, Sprite spr, bool isUltimate)
+        {
+            var go = new GameObject("ImpactSpark");
+            go.transform.position = origin;
+            float sz = isUltimate ? 0.65f : 0.45f;
+            go.transform.localScale = new Vector3(sz, sz, 1f);
+
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = spr;
+            sr.sortingOrder = (spriteRenderer != null ? spriteRenderer.sortingOrder : 10) + 19;
+            Color col = isUltimate ? new Color(1f, 0.86f, 0.25f, 1f) : (isPlayerSide ? new Color(0.4f, 0.95f, 1f, 1f) : new Color(1f, 0.55f, 0.22f, 1f));
+            sr.color = col;
+
+            float speed = isUltimate ? UnityEngine.Random.Range(5.5f, 9f) : UnityEngine.Random.Range(4f, 6.8f);
+            Vector3 vel = new Vector3(Mathf.Cos(angle) * speed, Mathf.Sin(angle) * speed, 0f);
+            float dur = 0.32f;
+            float elapsed = 0f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / dur);
+                go.transform.position += vel * Time.deltaTime * (1f - t * 0.65f);
+                var c = col;
+                c.a = Mathf.Lerp(1f, 0f, t);
+                sr.color = c;
+                yield return null;
+            }
+            Destroy(go);
+        }
+
         /// <summary>
         /// Backwards compatible wrapper for simple attack animation.
         /// </summary>
@@ -826,38 +1063,54 @@ namespace Clashura.Battle
         }
 
         /// <summary>
-        /// Hit flash and recoil upon receiving damage.
+        /// Hit flash, recoil, and automatic attack-specific Damage Reaction Pose upon receiving damage.
+        /// If fatal, transitions and locks into DEATH pose (never restores idle).
         /// </summary>
-        public void PlayHitReaction()
+        public void PlayHitReaction(IncomingAttackImpactType impactType = IncomingAttackImpactType.Body, bool isFatal = false)
         {
+            if (activePoseController != null)
+            {
+                activePoseController.PlayDamagePose(impactType, recoverSeconds: 0.48f, isFatal: isFatal);
+            }
             if (_flashRoutine != null) StopCoroutine(_flashRoutine);
-            _flashRoutine = StartCoroutine(HitFlashRoutine());
+            _flashRoutine = StartCoroutine(HitFlashRoutine(impactType, isFatal));
         }
 
-        private IEnumerator HitFlashRoutine()
+        private IEnumerator HitFlashRoutine(IncomingAttackImpactType impactType, bool isFatal)
         {
-            if (!isVisualVisible || spriteRenderer == null) yield break;
+            var activeSr = MainRenderer;
+            if (!isVisualVisible || activeSr == null) yield break;
 
-            Vector3 recoilPos = _homePosition + (isPlayerSide ? Vector3.left : Vector3.right) * 0.55f;
+            float recoilDist = (impactType == IncomingAttackImpactType.Knockback) ? 1.15f
+                : (impactType == IncomingAttackImpactType.Heavy) ? 0.85f
+                : 0.55f;
+            float liftY = (impactType == IncomingAttackImpactType.Knockback || impactType == IncomingAttackImpactType.Kick) ? 0.25f : 0f;
+
+            Vector3 recoilPos = _homePosition + (isPlayerSide ? Vector3.left : Vector3.right) * recoilDist + Vector3.up * liftY;
             transform.position = recoilPos;
-            spriteRenderer.color = new Color(1f, 0.25f, 0.25f, 1f); // flash vibrant red
+            Color flashCol = impactType == IncomingAttackImpactType.Energy
+                ? new Color(0.45f, 0.92f, 1f, 1f)
+                : new Color(1f, 0.28f, 0.28f, 1f);
+            activeSr.color = flashCol;
 
-            yield return new WaitForSeconds(0.14f);
+            yield return new WaitForSeconds(isFatal ? 0.22f : 0.16f);
 
-            // Elastic bounce recovery back to home
-            float recoverTime = 0.2f;
+            // Elastic recovery back to home position (keep fallen pose on ground if fatal!)
+            float recoverTime = 0.22f;
             float elapsed = 0f;
             while (elapsed < recoverTime)
             {
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / recoverTime);
                 transform.position = Vector3.Lerp(recoilPos, _homePosition, t);
-                spriteRenderer.color = Color.Lerp(new Color(1f, 0.25f, 0.25f, 1f), _originalColor, t);
+                var curSr = MainRenderer;
+                if (curSr != null) curSr.color = Color.Lerp(flashCol, Color.white, t);
                 yield return null;
             }
 
-            spriteRenderer.color = _originalColor;
             transform.position = _homePosition;
+            if (activePoseController != null) activePoseController.ResetAllTints();
+            else if (spriteRenderer != null) spriteRenderer.color = _originalColor;
         }
     }
 }

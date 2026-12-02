@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: valk_ab_04
   m_EditorClassIdentifier: 
+  characterId: clashura_char_02
+  characterName: Valkira
   abilityId: valk_ab_04
   abilityName: Bloodstorm Execution
+  abilityNumber: 4
+  colorIdentity: 4
   icon: {fileID: 21300000, guid: 015c53290ce2888469baddec6c1aa7a3, type: 3}
-  description: A devastating aerial whirlwind shredding all nearby targets.
+  description: Bloodstorm Execution shatters armor by 30% for 2 turns with devastating
+    UV force.
   abilityType: 3
-  cooldown: 22
+  cooldown: 6
+  baseDamage: 270
+  abilityPower: 290
+  abilityScoreValue: 185
+  attackPriority: 32
+  criticalChance: 0.3
+  criticalMultiplier: 1.82
+  energyCost: 165
+  counterColors: 0200000003000000
+  counterDamageMultiplier: 1.34
+  weaknessColors: 
+  resistanceColor: 4
+  resistanceValue: 0.15
+  specialEffect: 17
+  specialEffectValue: 0.3
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEF BREAK
+    statusDescription: Bloodstorm Execution shatters armor by 30% for 2 turns with
+      devastating UV force.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ultimate_Bloodstorm
+  vfxReference: VFX_UV_Bloodstorm

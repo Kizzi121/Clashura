@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: orion_ab_04
   m_EditorClassIdentifier: 
+  characterId: clashura_char_17
+  characterName: Orion Sol
   abilityId: orion_ab_04
   abilityName: Supernova Shock
+  abilityNumber: 4
+  colorIdentity: 4
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Channels stellar collapse unleashing a massive stunning explosion.
+  description: Supernova Collapse drains solar orbit, cutting opponent Energy gain
+    to 25/turn for 2 turns.
   abilityType: 3
-  cooldown: 28
+  cooldown: 6
+  baseDamage: 266
+  abilityPower: 288
+  abilityScoreValue: 186
+  attackPriority: 32
+  criticalChance: 0.28
+  criticalMultiplier: 1.8
+  energyCost: 170
+  counterColors: 0000000001000000
+  counterDamageMultiplier: 1.35
+  weaknessColors: 
+  resistanceColor: 4
+  resistanceValue: 0.16
+  specialEffect: 15
+  specialEffectValue: 25
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: EN GAIN 25
+    statusDescription: Supernova Collapse drains solar orbit, cutting opponent Energy
+      gain to 25/turn for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 25
+    isPercentageValue: 0
+  animationReference: Ultimate_Supernova
+  vfxReference: VFX_UV_Supernova

@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: tahl_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_16
+  characterName: Tahlia Frost
   abilityId: tahl_ab_01
   abilityName: Frost Lance
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: 480e0452807c0bd4896d2afeaa4ae8cd, type: 3}
-  description: Throws an icicle slowing target attack and move speed.
+  description: Glacial shards chill muscles, increasing opponent ability cooldowns.
   abilityType: 1
-  cooldown: 2.5
+  cooldown: 2
+  baseDamage: 110
+  abilityPower: 115
+  abilityScoreValue: 70
+  attackPriority: 13
+  criticalChance: 0.18
+  criticalMultiplier: 1.44
+  energyCost: 45
+  counterColors: 01000000
+  counterDamageMultiplier: 1.25
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.15
+  specialEffect: 19
+  specialEffectValue: 2.5
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: FROST CD +2.5s
+    statusDescription: Glacial shards chill muscles, increasing opponent ability
+      cooldowns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_FrostShard
+  vfxReference: VFX_Yellow_PrismIce

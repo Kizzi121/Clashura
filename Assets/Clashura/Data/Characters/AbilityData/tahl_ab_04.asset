@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: tahl_ab_04
   m_EditorClassIdentifier: 
+  characterId: clashura_char_16
+  characterName: Tahlia Frost
   abilityId: tahl_ab_04
   abilityName: Deep Freeze
+  abilityNumber: 4
+  colorIdentity: 4
   icon: {fileID: 21300000, guid: 480e0452807c0bd4896d2afeaa4ae8cd, type: 3}
-  description: Submerges the area in subzero temperatures freezing foes.
+  description: Absolute Zero slows opponent Energy gain from 125 down to 25/turn
+    for 2 turns.
   abilityType: 3
-  cooldown: 26
+  cooldown: 6
+  baseDamage: 258
+  abilityPower: 280
+  abilityScoreValue: 180
+  attackPriority: 31
+  criticalChance: 0.28
+  criticalMultiplier: 1.78
+  energyCost: 165
+  counterColors: 0200000003000000
+  counterDamageMultiplier: 1.34
+  weaknessColors: 
+  resistanceColor: 4
+  resistanceValue: 0.18
+  specialEffect: 15
+  specialEffectValue: 25
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: EN GAIN 25
+    statusDescription: Absolute Zero slows opponent Energy gain from 125 down to
+      25/turn for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 25
+    isPercentageValue: 0
+  animationReference: Ultimate_AbsoluteZero
+  vfxReference: VFX_UV_CryoNova

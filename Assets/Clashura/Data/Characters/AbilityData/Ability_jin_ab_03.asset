@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: Ability_jin_ab_03
   m_EditorClassIdentifier: 
+  characterId: extra_asset
+  characterName: Ability_jin_ab_03
   abilityId: jin_ab_03
   abilityName: Flowing Blade
+  abilityNumber: 3
+  colorIdentity: 2
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
   description: Landing attacks increases attack speed incrementally.
   abilityType: 0
-  cooldown: 0
+  cooldown: 5
+  baseDamage: 150
+  abilityPower: 156
+  abilityScoreValue: 95
+  attackPriority: 18
+  criticalChance: 0.19999999
+  criticalMultiplier: 1.5200001
+  energyCost: 75
+  counterColors: 03000000
+  counterDamageMultiplier: 1.31
+  weaknessColors: 01000000
+  resistanceColor: 2
+  resistanceValue: 0.14
+  specialEffect: 11
+  specialEffectValue: 1
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: SWAPLOCK
+    statusDescription: 
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Standard_Attack
+  vfxReference: VFX_Green_Impact

@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: sera_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_08
+  characterName: Seraphina
   abilityId: sera_ab_01
   abilityName: Sacred Ray
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Channels a beam that heals allies while searing foes.
+  description: Sacred Ray pacifies enemy energy gain from 125 down to 30 per turn
+    for 2 turns.
   abilityType: 1
-  cooldown: 2.5
+  cooldown: 2
+  baseDamage: 100
+  abilityPower: 104
+  abilityScoreValue: 65
+  attackPriority: 12
+  criticalChance: 0.16
+  criticalMultiplier: 1.42
+  energyCost: 45
+  counterColors: 01000000
+  counterDamageMultiplier: 1.26
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.14
+  specialEffect: 15
+  specialEffectValue: 30
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: EN GAIN 30
+    statusDescription: Sacred Ray pacifies enemy energy gain from 125 down to 30
+      per turn for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 30
+    isPercentageValue: 0
+  animationReference: Ranged_SacredRay
+  vfxReference: VFX_Yellow_HolyBeam

@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: lyra_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_06
+  characterName: Lyra Thorne
   abilityId: lyra_ab_03
   abilityName: Hunter's Mark
+  abilityNumber: 3
+  colorIdentity: 2
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Attacking the same target inflicts stacked critical damage.
+  description: Hunter's Mark exposes vital weak points, lowering Defense by 25% for
+    2 turns.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 148
+  abilityPower: 156
+  abilityScoreValue: 94
+  attackPriority: 18
+  criticalChance: 0.22
+  criticalMultiplier: 1.55
+  energyCost: 80
+  counterColors: 03000000
+  counterDamageMultiplier: 1.38
+  weaknessColors: 01000000
+  resistanceColor: 3
+  resistanceValue: 0.18
+  specialEffect: 17
+  specialEffectValue: 0.25
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEF BREAK
+    statusDescription: Hunter's Mark exposes vital weak points, lowering Defense
+      by 25% for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_HuntersMark
+  vfxReference: VFX_Green_MarkStrike

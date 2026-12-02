@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: ignis_ab_04
   m_EditorClassIdentifier: 
+  characterId: clashura_char_10
+  characterName: Ignis Rex
   abilityId: ignis_ab_04
   abilityName: Infernal Awakening
+  abilityNumber: 4
+  colorIdentity: 4
   icon: {fileID: 21300000, guid: 015c53290ce2888469baddec6c1aa7a3, type: 3}
-  description: Supercharges sword unleashing waves of molten fire.
+  description: Infernal Awakening scorches the arena and drains an extra 18% opponent
+    HP.
   abilityType: 3
-  cooldown: 22
+  cooldown: 6
+  baseDamage: 282
+  abilityPower: 304
+  abilityScoreValue: 198
+  attackPriority: 34
+  criticalChance: 0.3
+  criticalMultiplier: 1.86
+  energyCost: 180
+  counterColors: 0200000003000000
+  counterDamageMultiplier: 1.38
+  weaknessColors: 
+  resistanceColor: 4
+  resistanceValue: 0.18
+  specialEffect: 12
+  specialEffectValue: 0.18
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: INFERNO DRAIN
+    statusDescription: Infernal Awakening scorches the arena and drains an extra
+      18% opponent HP.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 1
+  animationReference: Ultimate_Infernal
+  vfxReference: VFX_UV_Inferno

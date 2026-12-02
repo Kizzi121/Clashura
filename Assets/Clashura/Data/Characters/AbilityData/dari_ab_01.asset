@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: dari_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_14
+  characterName: Darius Hex
   abilityId: dari_ab_01
   abilityName: Life Siphon
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Channels a dark beam draining target health directly.
+  description: Cursed sigil siphons an extra 13% opponent max HP.
   abilityType: 1
-  cooldown: 2.5
+  cooldown: 2
+  baseDamage: 94
+  abilityPower: 98
+  abilityScoreValue: 63
+  attackPriority: 11
+  criticalChance: 0.15
+  criticalMultiplier: 1.4
+  energyCost: 40
+  counterColors: 01000000
+  counterDamageMultiplier: 1.24
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.12
+  specialEffect: 12
+  specialEffectValue: 0.13
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: HEX DRAIN
+    statusDescription: Cursed sigil siphons an extra 13% opponent max HP.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 1
+  animationReference: Ranged_HexBolt
+  vfxReference: VFX_Yellow_HexSigil

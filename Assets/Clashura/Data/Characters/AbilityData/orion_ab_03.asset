@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: orion_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_17
+  characterName: Orion Sol
   abilityId: orion_ab_03
   abilityName: Solar Armor
+  abilityNumber: 3
+  colorIdentity: 3
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Damaging Orion causes blinding flashes reducing enemy accuracy.
+  description: Blue starfire damages foes and heals Orion Sol for 195 HP.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 128
+  abilityPower: 134
+  abilityScoreValue: 80
+  attackPriority: 15
+  criticalChance: 0.18
+  criticalMultiplier: 1.48
+  energyCost: 70
+  counterColors: 00000000
+  counterDamageMultiplier: 1.29
+  weaknessColors: 02000000
+  resistanceColor: 0
+  resistanceValue: 0.17
+  specialEffect: 18
+  specialEffectValue: 195
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: STARLIGHT HEAL
+    statusDescription: Blue starfire damages foes and heals Orion Sol for 195 HP.
+    targetSelf: 1
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_StarlightPulse
+  vfxReference: VFX_Blue_StarMend

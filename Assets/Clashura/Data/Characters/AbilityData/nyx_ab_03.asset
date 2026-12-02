@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: nyx_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_04
+  characterName: Nyxara
   abilityId: nyx_ab_03
   abilityName: Soul Harvest
+  abilityNumber: 3
+  colorIdentity: 3
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Restores health whenever a nearby enemy takes heavy damage.
+  description: Reaps abyssal essence to drain an additional 14% opponent HP.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 158
+  abilityPower: 166
+  abilityScoreValue: 98
+  attackPriority: 21
+  criticalChance: 0.26
+  criticalMultiplier: 1.62
+  energyCost: 85
+  counterColors: 00000000
+  counterDamageMultiplier: 1.36
+  weaknessColors: 02000000
+  resistanceColor: 0
+  resistanceValue: 0.17
+  specialEffect: 12
+  specialEffectValue: 0.14
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: SOUL DRAIN
+    statusDescription: Reaps abyssal essence to drain an additional 14% opponent
+      HP.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 1
+  animationReference: Ranged_SoulHarvest
+  vfxReference: VFX_Blue_SoulReap

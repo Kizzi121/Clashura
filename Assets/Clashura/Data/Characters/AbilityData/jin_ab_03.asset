@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: jin_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_15
+  characterName: Ronin Jin
   abilityId: jin_ab_03
   abilityName: Flowing Blade
+  abilityNumber: 3
+  colorIdentity: 3
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Landing attacks increases attack speed incrementally.
+  description: Azure crescent slash carves an extra 13% opponent max HP.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 136
+  abilityPower: 142
+  abilityScoreValue: 86
+  attackPriority: 17
+  criticalChance: 0.22
+  criticalMultiplier: 1.52
+  energyCost: 75
+  counterColors: 00000000
+  counterDamageMultiplier: 1.32
+  weaknessColors: 02000000
+  resistanceColor: 0
+  resistanceValue: 0.15
+  specialEffect: 12
+  specialEffectValue: 0.13
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: VITAL CUT
+    statusDescription: Azure crescent slash carves an extra 13% opponent max HP.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 1
+  animationReference: Melee_AzureCrescent
+  vfxReference: VFX_Blue_WindKatana

@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: aeth_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_01
+  characterName: Aethelgard
   abilityId: aeth_ab_01
   abilityName: Dawn's Bastion
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: 7a55e9063c5a9124888ae6d3cd3615f9, type: 3}
-  description: Erects a golden aegis absorbing massive damage.
+  description: Crushes enemy armor with solar hammer force, reducing Defense by 22%
+    for 2 turns.
   abilityType: 2
-  cooldown: 8
+  cooldown: 2
+  baseDamage: 142
+  abilityPower: 148
+  abilityScoreValue: 85
+  attackPriority: 16
+  criticalChance: 0.16
+  criticalMultiplier: 1.45
+  energyCost: 45
+  counterColors: 01000000
+  counterDamageMultiplier: 1.28
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.16
+  specialEffect: 17
+  specialEffectValue: 0.22
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEF BREAK
+    statusDescription: Crushes enemy armor with solar hammer force, reducing Defense
+      by 22% for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_SolarHammer
+  vfxReference: VFX_Yellow_DawnCrush

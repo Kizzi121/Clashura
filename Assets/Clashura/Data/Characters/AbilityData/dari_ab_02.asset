@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: dari_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_14
+  characterName: Darius Hex
   abilityId: dari_ab_02
   abilityName: Hex of Fragility
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: 34b30803cb7929d41b7da09f8fbbb1d4, type: 3}
-  description: Places a blood curse weakening target defense significantly.
+  description: Blood Hex silences an opponent ability slot for 2 turns.
   abilityType: 2
-  cooldown: 8
+  cooldown: 4
+  baseDamage: 124
+  abilityPower: 130
+  abilityScoreValue: 79
+  attackPriority: 14
+  criticalChance: 0.18
+  criticalMultiplier: 1.46
+  energyCost: 65
+  counterColors: 02000000
+  counterDamageMultiplier: 1.29
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.14
+  specialEffect: 9
+  specialEffectValue: 1
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: ABILITY LOCK
+    statusDescription: Blood Hex silences an opponent ability slot for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: 1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_BloodHex
+  vfxReference: VFX_Red_CurseSeal

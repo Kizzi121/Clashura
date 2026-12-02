@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: gorg_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_12
+  characterName: Gorgar
   abilityId: gorg_ab_02
   abilityName: Granite Skin
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: 7a55e9063c5a9124888ae6d3cd3615f9, type: 3}
-  description: Hardens skin into solid stone temporarily doubling defense.
+  description: Hardens Gorgar's hide into a 340 HP fortress barrier for 2 turns.
   abilityType: 2
-  cooldown: 10
+  cooldown: 4
+  baseDamage: 116
+  abilityPower: 120
+  abilityScoreValue: 72
+  attackPriority: 11
+  criticalChance: 0.14
+  criticalMultiplier: 1.4
+  energyCost: 55
+  counterColors: 02000000
+  counterDamageMultiplier: 1.24
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.18
+  specialEffect: 4
+  specialEffectValue: 340
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: GRANITE SHIELD
+    statusDescription: Hardens Gorgar's hide into a 340 HP fortress barrier for 2
+      turns.
+    targetSelf: 1
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_GraniteSlam
+  vfxReference: VFX_Red_MagmaHide

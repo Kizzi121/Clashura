@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
+using Clashura.Core;
+using Clashura.Characters.Data;
 
 namespace Clashura.Battle
 {
@@ -38,6 +41,8 @@ namespace Clashura.Battle
     public class ClashuraBattleUI2D : MonoBehaviour
     {
         [Header("Top HUD: Player (Left)")]
+        [SerializeField] private RectTransform playerPanelRoot;
+        [SerializeField] private Image playerAvatarImage;
         [SerializeField] private TextMeshProUGUI playerNameText;
         [SerializeField] private TextMeshProUGUI playerPointsText;
         [SerializeField] private TextMeshProUGUI playerCharNameText;
@@ -47,6 +52,8 @@ namespace Clashura.Battle
         [SerializeField] private TextMeshProUGUI playerEnergyText;
 
         [Header("Top HUD: Opponent (Right)")]
+        [SerializeField] private RectTransform opponentPanelRoot;
+        [SerializeField] private Image opponentAvatarImage;
         [SerializeField] private TextMeshProUGUI opponentNameText;
         [SerializeField] private TextMeshProUGUI opponentPointsText;
         [SerializeField] private TextMeshProUGUI opponentCharNameText;
@@ -55,13 +62,16 @@ namespace Clashura.Battle
         [SerializeField] private Slider opponentEnergySlider;
         [SerializeField] private TextMeshProUGUI opponentEnergyText;
 
-        [Header("Top HUD: Center")]
+        [Header("Top HUD: Center & Ornate Circular Timer")]
+        [SerializeField] private RectTransform timerMedallionRoot;
+        [SerializeField] private Image timerRingFillImage;
+        [SerializeField] private Image timerRingGlowImage;
         [SerializeField] private TextMeshProUGUI timerText;
         [SerializeField] private TextMeshProUGUI modeBadgeText;
         [SerializeField] private TextMeshProUGUI battleStatusBannerText;
         [SerializeField] private GameObject statusBannerRoot;
 
-        [Header("Top HUD: Color Rumble Alignment")]
+        [Header("Top HUD: Telemetry & Status")]
         [SerializeField] private TextMeshProUGUI turnText;
         [SerializeField] private TextMeshProUGUI pipsText;
         [SerializeField] private Slider timerBarSlider;
@@ -74,26 +84,31 @@ namespace Clashura.Battle
         [SerializeField] private TextMeshProUGUI rageBurstPercentText;
         [SerializeField] private TextMeshProUGUI rageBurstStatusText;
 
-        [Header("Bottom Combat Buttons (EXACTLY 5 LARGE BUTTONS)")]
+        [Header("Bottom Combat Dock & 5 Premium Buttons")]
+        [SerializeField] private RectTransform bottomDeckRoot;
         [SerializeField] private Button btnAbility1;
+        [SerializeField] private Image ab1IconImage;
         [SerializeField] private TextMeshProUGUI ab1NameText;
         [SerializeField] private Image ab1CdOverlay;
         [SerializeField] private TextMeshProUGUI ab1CdText;
         [SerializeField] private GameObject ab1SelectedHighlight;
 
         [SerializeField] private Button btnAbility2;
+        [SerializeField] private Image ab2IconImage;
         [SerializeField] private TextMeshProUGUI ab2NameText;
         [SerializeField] private Image ab2CdOverlay;
         [SerializeField] private TextMeshProUGUI ab2CdText;
         [SerializeField] private GameObject ab2SelectedHighlight;
 
         [SerializeField] private Button btnAbility3;
+        [SerializeField] private Image ab3IconImage;
         [SerializeField] private TextMeshProUGUI ab3NameText;
         [SerializeField] private Image ab3CdOverlay;
         [SerializeField] private TextMeshProUGUI ab3CdText;
         [SerializeField] private GameObject ab3SelectedHighlight;
 
         [SerializeField] private Button btnAbility4; // RAGE BURST
+        [SerializeField] private Image ab4IconImage;
         [SerializeField] private TextMeshProUGUI ab4NameText;
         [SerializeField] private GameObject ab4LockOverlay;
         [SerializeField] private TextMeshProUGUI ab4LockText;
@@ -103,8 +118,27 @@ namespace Clashura.Battle
         [SerializeField] private GameObject ab4SelectedHighlight;
 
         [SerializeField] private Button btnSwap; // SWAP
+        [SerializeField] private Image swapNextPortraitImage;
         [SerializeField] private TextMeshProUGUI swapLabelText;
         [SerializeField] private TextMeshProUGUI swapNextHeroText;
+        [SerializeField] private GameObject swapSelectedHighlight;
+
+        [SerializeField] private Button btnDefence; // DEFENCE (-75% Next Incoming Attack)
+        [SerializeField] private Image defenceBgImage;
+        [SerializeField] private Image defencePillImage;
+        [SerializeField] private TextMeshProUGUI defencePillText;
+        [SerializeField] private TextMeshProUGUI defenceLabelText;
+        [SerializeField] private TextMeshProUGUI defenceStatusText;
+        [SerializeField] private GameObject defenceActiveHighlight;
+
+        // Smooth bar animation tweens
+        private Tween _playerHpTween;
+        private Tween _opponentHpTween;
+        private Tween _playerEnTween;
+        private Tween _opponentEnTween;
+        private Tween _rageTween;
+        private bool _hasPlayedEntrance = false;
+        private bool _buttonsUnlocked = false;
 
         [Header("Result Modal")]
         [SerializeField] private GameObject resultModalRoot;
@@ -128,11 +162,16 @@ namespace Clashura.Battle
         private TextMeshProUGUI _notifMessageText;
         private Sequence _notifSequence;
 
+        // Compact Status Effect Badge Strips beneath Player 1 & Player 2 Top HUD Panels
+        private RectTransform _p1StatusStrip;
+        private RectTransform _p2StatusStrip;
+
         public Button BtnAbility1 => btnAbility1;
         public Button BtnAbility2 => btnAbility2;
         public Button BtnAbility3 => btnAbility3;
         public Button BtnAbility4 => btnAbility4;
         public Button BtnSwap => btnSwap;
+        public Button BtnDefence => btnDefence;
         public Button ResultContinueButton => resultContinueButton;
         public Button ResultRematchButton => resultRematchButton;
 
@@ -140,13 +179,79 @@ namespace Clashura.Battle
         {
             if (resultModalRoot != null) resultModalRoot.SetActive(false);
             if (ab4GlowEffect != null) ab4GlowEffect.SetActive(false);
+            EnsureDefenceButton();
             ClearAbilityHighlights();
             EnsureAnimatedNotificationBanner();
+            AttachTouchPressFeedback();
+        }
+
+        private void Start()
+        {
+            PlayBattleUIEntrance();
         }
 
         private void OnDestroy()
         {
             if (_notifSequence != null && _notifSequence.IsActive()) _notifSequence.Kill();
+            if (_playerHpTween != null && _playerHpTween.IsActive()) _playerHpTween.Kill();
+            if (_opponentHpTween != null && _opponentHpTween.IsActive()) _opponentHpTween.Kill();
+            if (_playerEnTween != null && _playerEnTween.IsActive()) _playerEnTween.Kill();
+            if (_opponentEnTween != null && _opponentEnTween.IsActive()) _opponentEnTween.Kill();
+            if (_rageTween != null && _rageTween.IsActive()) _rageTween.Kill();
+        }
+
+        private void AttachTouchPressFeedback()
+        {
+            Button[] allBtns = { btnAbility1, btnAbility2, btnAbility3, btnAbility4, btnSwap, btnDefence };
+            foreach (var b in allBtns)
+            {
+                if (b == null) continue;
+                var captured = b;
+                captured.onClick.AddListener(() => PlayButtonPressPulse(captured));
+            }
+        }
+
+        private void PlayButtonPressPulse(Button btn)
+        {
+            if (btn == null) return;
+            var t = btn.transform;
+            t.DOKill();
+            var seq = DOTween.Sequence();
+            seq.Append(t.DOScale(new Vector3(0.94f, 0.94f, 1f), 0.07f).SetEase(Ease.OutQuad));
+            seq.Append(t.DOScale(Vector3.one, 0.14f).SetEase(Ease.OutBack));
+        }
+
+        /// <summary>
+        /// Smoothly slides in Player 1 panel, Player 2 panel, Center Timer Medallion, and Bottom Command Dock on battle entry.
+        /// </summary>
+        public void PlayBattleUIEntrance()
+        {
+            if (_hasPlayedEntrance) return;
+            _hasPlayedEntrance = true;
+
+            if (playerPanelRoot != null)
+            {
+                Vector2 target = playerPanelRoot.anchoredPosition;
+                playerPanelRoot.anchoredPosition = target + new Vector2(-220f, 0f);
+                DOTween.To(() => playerPanelRoot.anchoredPosition, p => playerPanelRoot.anchoredPosition = p, target, 0.55f).SetEase(Ease.OutCubic);
+            }
+            if (opponentPanelRoot != null)
+            {
+                Vector2 target = opponentPanelRoot.anchoredPosition;
+                opponentPanelRoot.anchoredPosition = target + new Vector2(220f, 0f);
+                DOTween.To(() => opponentPanelRoot.anchoredPosition, p => opponentPanelRoot.anchoredPosition = p, target, 0.55f).SetEase(Ease.OutCubic);
+            }
+            if (timerMedallionRoot != null)
+            {
+                timerMedallionRoot.localScale = Vector3.one * 0.6f;
+                timerMedallionRoot.DOScale(Vector3.one, 0.50f).SetEase(Ease.OutBack);
+            }
+            if (bottomDeckRoot != null)
+            {
+                Vector2 target = bottomDeckRoot.anchoredPosition;
+                bottomDeckRoot.anchoredPosition = target + new Vector2(0f, -180f);
+                DOTween.To(() => bottomDeckRoot.anchoredPosition, p => bottomDeckRoot.anchoredPosition = p, target, 0.55f).SetEase(Ease.OutCubic);
+            }
         }
 
         public void SetModeBadge(string modeName)
@@ -201,73 +306,104 @@ namespace Clashura.Battle
             }
         }
 
-        public void UpdatePlayerHUD(string playerName, string charName, int currentHp, int maxHp, int points = 12, int energy = 100, int maxEnergy = 100)
+        public void UpdatePlayerHUD(string playerName, string charName, int currentHp, int maxHp, int points = 12, int energy = 100, int maxEnergy = 100, Sprite avatarSprite = null)
         {
             if (playerNameText != null) playerNameText.text = playerName;
-            if (playerPointsText != null) playerPointsText.text = $"Tempo: {(points > 50 ? 12 : points)}";
+            if (playerPointsText != null) playerPointsText.text = $"{points:N0} PTS";
             if (playerCharNameText != null) playerCharNameText.text = charName;
-            
+            if (playerAvatarImage != null && avatarSprite != null)
+            {
+                playerAvatarImage.sprite = avatarSprite;
+                playerAvatarImage.color = Color.white;
+            }
+
             if (playerHpSlider != null)
             {
                 playerHpSlider.maxValue = maxHp;
-                playerHpSlider.value = currentHp;
+                if (_playerHpTween != null && _playerHpTween.IsActive()) _playerHpTween.Kill();
+                _playerHpTween = DOTween.To(() => playerHpSlider.value, v => playerHpSlider.value = v, currentHp, 0.35f).SetEase(Ease.OutCubic);
             }
-            if (playerHpText != null) playerHpText.text = $"HP: {currentHp}";
+            if (playerHpText != null) playerHpText.text = $"HP  {currentHp} / {maxHp}";
 
             if (playerEnergySlider != null)
             {
                 playerEnergySlider.maxValue = maxEnergy;
-                playerEnergySlider.value = energy;
+                if (_playerEnTween != null && _playerEnTween.IsActive()) _playerEnTween.Kill();
+                _playerEnTween = DOTween.To(() => playerEnergySlider.value, v => playerEnergySlider.value = v, energy, 0.30f).SetEase(Ease.OutCubic);
             }
-            if (playerEnergyText != null) playerEnergyText.text = $"{energy} / {maxEnergy} EN";
+            if (playerEnergyText != null) playerEnergyText.text = $"EN  {energy} / {maxEnergy}";
         }
 
-        public void UpdateOpponentHUD(string opponentName, string charName, int currentHp, int maxHp, int points = 12, int energy = 100, int maxEnergy = 100)
+        public void UpdateOpponentHUD(string opponentName, string charName, int currentHp, int maxHp, int points = 12, int energy = 100, int maxEnergy = 100, Sprite avatarSprite = null)
         {
             if (opponentNameText != null) opponentNameText.text = opponentName;
-            if (opponentPointsText != null) opponentPointsText.text = $"Tempo: {(points > 50 ? 12 : points)}";
+            if (opponentPointsText != null) opponentPointsText.text = $"{points:N0} PTS";
             if (opponentCharNameText != null) opponentCharNameText.text = charName;
+            if (opponentAvatarImage != null && avatarSprite != null)
+            {
+                opponentAvatarImage.sprite = avatarSprite;
+                opponentAvatarImage.color = Color.white;
+            }
 
             if (opponentHpSlider != null)
             {
                 opponentHpSlider.maxValue = maxHp;
-                opponentHpSlider.value = currentHp;
+                if (_opponentHpTween != null && _opponentHpTween.IsActive()) _opponentHpTween.Kill();
+                _opponentHpTween = DOTween.To(() => opponentHpSlider.value, v => opponentHpSlider.value = v, currentHp, 0.35f).SetEase(Ease.OutCubic);
             }
-            if (opponentHpText != null) opponentHpText.text = $"HP: {currentHp}";
+            if (opponentHpText != null) opponentHpText.text = $"HP  {currentHp} / {maxHp}";
 
             if (opponentEnergySlider != null)
             {
                 opponentEnergySlider.maxValue = maxEnergy;
-                opponentEnergySlider.value = energy;
+                if (_opponentEnTween != null && _opponentEnTween.IsActive()) _opponentEnTween.Kill();
+                _opponentEnTween = DOTween.To(() => opponentEnergySlider.value, v => opponentEnergySlider.value = v, energy, 0.30f).SetEase(Ease.OutCubic);
             }
-            if (opponentEnergyText != null) opponentEnergyText.text = $"{energy} / {maxEnergy} EN";
+            if (opponentEnergyText != null) opponentEnergyText.text = $"EN  {energy} / {maxEnergy}";
         }
 
         /// <summary>
-        /// Updates the 60-second countdown timer.
+        /// Updates the ornate 60-second countdown timer, circular radial progress ring, and low-time danger pulse.
         /// </summary>
         public void UpdateTimer(float remainingSeconds)
         {
+            float clamped = Mathf.Clamp(remainingSeconds, 0f, 60f);
+            float ratio = clamped / 60f;
+            bool isUrgent = clamped > 0f && clamped <= 15f;
+
             if (timerBarSlider != null)
             {
                 timerBarSlider.maxValue = 60f;
-                timerBarSlider.value = Mathf.Clamp(remainingSeconds, 0f, 60f);
+                timerBarSlider.value = clamped;
+            }
+
+            if (timerRingFillImage != null)
+            {
+                timerRingFillImage.fillAmount = ratio;
+                timerRingFillImage.color = isUrgent
+                    ? new Color(1.0f, 0.25f, 0.28f, 0.98f)
+                    : Color.Lerp(new Color(0.98f, 0.78f, 0.24f, 0.98f), new Color(0.28f, 0.90f, 1.0f, 0.98f), ratio);
+            }
+
+            if (timerRingGlowImage != null)
+            {
+                float pulse = isUrgent ? (0.45f + Mathf.Abs(Mathf.Sin(Time.time * 7f)) * 0.45f) : (0.20f + Mathf.Sin(Time.time * 2.2f) * 0.08f);
+                timerRingGlowImage.color = isUrgent
+                    ? new Color(1.0f, 0.22f, 0.25f, pulse)
+                    : new Color(0.95f, 0.78f, 0.28f, pulse);
+            }
+
+            if (timerMedallionRoot != null)
+            {
+                float sc = isUrgent ? (1f + Mathf.Abs(Mathf.Sin(Time.time * 6.5f)) * 0.06f) : 1f;
+                timerMedallionRoot.localScale = new Vector3(sc, sc, 1f);
             }
 
             if (timerText == null) return;
-            int mins = Mathf.FloorToInt(Mathf.Max(0, remainingSeconds) / 60f);
-            int secs = Mathf.FloorToInt(Mathf.Max(0, remainingSeconds) % 60f);
+            int mins = Mathf.FloorToInt(clamped / 60f);
+            int secs = Mathf.FloorToInt(clamped % 60f);
             timerText.text = $"{mins:00}:{secs:00}";
-
-            // Warning color under 15 seconds
-            if (remainingSeconds <= 15f)
-            {
-                timerText.color = new Color(1f, 0.25f, 0.25f);
-            }
-            else
-            {
-                timerText.color = new Color(1f, 0.85f, 0.3f);
-            }
+            timerText.color = isUrgent ? new Color(1f, 0.34f, 0.34f) : new Color(1f, 0.92f, 0.56f);
         }
 
         /// <summary>
@@ -285,75 +421,397 @@ namespace Clashura.Battle
             }
         }
 
+        /// <summary>
+        /// Highlights the SWAP button when the player queues SWAP as their server-controlled turn action.
+        /// </summary>
+        public void SetSwapSelectedHighlight()
+        {
+            ClearAbilityHighlights();
+            EnsureSwapSelectedHighlight();
+            if (swapSelectedHighlight != null) swapSelectedHighlight.SetActive(true);
+        }
+
+        private void EnsureSwapSelectedHighlight()
+        {
+            if (swapSelectedHighlight != null || btnSwap == null) return;
+            var existing = btnSwap.transform.Find("SwapSelectedHighlight");
+            if (existing != null)
+            {
+                swapSelectedHighlight = existing.gameObject;
+                return;
+            }
+
+            var hl = new GameObject("SwapSelectedHighlight", typeof(RectTransform), typeof(Image), typeof(Outline));
+            hl.transform.SetParent(btnSwap.transform, false);
+            var rt = hl.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(-4f, -4f);
+            rt.offsetMax = new Vector2(4f, 4f);
+            var img = hl.GetComponent<Image>();
+            img.color = new Color(0.20f, 0.96f, 0.65f, 0.22f);
+            img.raycastTarget = false;
+            var ol = hl.GetComponent<Outline>();
+            ol.effectColor = new Color(0.28f, 1.0f, 0.70f, 0.98f);
+            ol.effectDistance = new Vector2(3.5f, -3.5f);
+            swapSelectedHighlight = hl;
+        }
+
         public void ClearAbilityHighlights()
         {
             if (ab1SelectedHighlight != null) ab1SelectedHighlight.SetActive(false);
             if (ab2SelectedHighlight != null) ab2SelectedHighlight.SetActive(false);
             if (ab3SelectedHighlight != null) ab3SelectedHighlight.SetActive(false);
             if (ab4SelectedHighlight != null) ab4SelectedHighlight.SetActive(false);
+            if (swapSelectedHighlight != null) swapSelectedHighlight.SetActive(false);
         }
 
-        public void SetButtonsInteractable(bool interactable, bool allowSwap = true)
+        /// <summary>
+        /// Updates the DEFENCE button's clear visual active state so the player always knows when
+        /// Defence Mode is enabled (75% damage reduction on next incoming attack) vs ready.
+        /// </summary>
+        public void SetDefenceActiveVisual(bool isActive)
         {
+            EnsureDefenceButton();
+            if (defenceActiveHighlight != null) defenceActiveHighlight.SetActive(isActive);
+
+            if (defenceBgImage != null)
+            {
+                defenceBgImage.color = isActive
+                    ? new Color(0.10f, 0.56f, 0.62f, 0.98f)
+                    : new Color(0.08f, 0.24f, 0.42f, 0.96f);
+            }
+            if (defencePillImage != null)
+            {
+                defencePillImage.color = isActive
+                    ? new Color(0.14f, 0.92f, 0.72f, 0.98f)
+                    : new Color(0.18f, 0.66f, 0.94f, 0.96f);
+            }
+            if (defencePillText != null)
+            {
+                defencePillText.text = isActive ? "ACTIVE" : "GUARD";
+                defencePillText.color = isActive ? new Color(0.02f, 0.12f, 0.10f, 1f) : Color.white;
+            }
+            if (defenceLabelText != null)
+            {
+                defenceLabelText.text = isActive ? "DEFENCE ON" : "DEFENCE";
+                defenceLabelText.color = isActive ? new Color(0.68f, 1.0f, 0.94f, 1f) : Color.white;
+            }
+            if (defenceStatusText != null)
+            {
+                defenceStatusText.text = isActive ? "NEXT HIT: 25% DMG" : "-75% NEXT HIT";
+                defenceStatusText.color = isActive ? new Color(1.0f, 0.92f, 0.48f, 1f) : new Color(0.65f, 0.90f, 1.0f, 1f);
+            }
+        }
+
+        private void EnsureDefenceButton()
+        {
+            if (btnDefence != null) return;
+            Transform buttonsRow = btnSwap != null ? btnSwap.transform.parent : (btnAbility1 != null ? btnAbility1.transform.parent : null);
+            if (buttonsRow == null) return;
+
+            var existing = buttonsRow.Find("BtnDefence");
+            if (existing != null)
+            {
+                btnDefence = existing.GetComponent<Button>();
+                defenceBgImage = existing.GetComponent<Image>();
+                var hl = existing.Find("DefenceActiveHighlight");
+                if (hl != null) defenceActiveHighlight = hl.gameObject;
+                return;
+            }
+
+            // Slightly tighten horizontal spacing so all 6 buttons fit cleanly with crisp proportions on 16:9 and Android screens
+            var hlg = buttonsRow.GetComponent<HorizontalLayoutGroup>();
+            if (hlg != null) hlg.spacing = 14f;
+
+            var btnGo = new GameObject("BtnDefence", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline), typeof(Shadow));
+            btnGo.transform.SetParent(buttonsRow, false);
+
+            defenceBgImage = btnGo.GetComponent<Image>();
+            defenceBgImage.color = new Color(0.08f, 0.24f, 0.42f, 0.96f);
+
+            var outline = btnGo.GetComponent<Outline>();
+            outline.effectColor = new Color(0.96f, 0.80f, 0.28f, 0.92f);
+            outline.effectDistance = new Vector2(2.2f, -2.2f);
+
+            var shadow = btnGo.GetComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            shadow.effectDistance = new Vector2(0f, -5f);
+
+            btnDefence = btnGo.GetComponent<Button>();
+            var cols = btnDefence.colors;
+            cols.normalColor = Color.white;
+            cols.highlightedColor = new Color(1.12f, 1.15f, 1.18f, 1f);
+            cols.pressedColor = new Color(0.84f, 0.90f, 0.96f, 1f);
+            cols.disabledColor = new Color(0.55f, 0.58f, 0.64f, 0.85f);
+            btnDefence.colors = cols;
+
+            // Top luminous cyan-steel accent strip
+            var strip = new GameObject("AccentStrip", typeof(RectTransform), typeof(Image));
+            strip.transform.SetParent(btnGo.transform, false);
+            var sRt = strip.GetComponent<RectTransform>();
+            sRt.anchorMin = new Vector2(0.06f, 1f);
+            sRt.anchorMax = new Vector2(0.94f, 1f);
+            sRt.pivot = new Vector2(0.5f, 1f);
+            sRt.anchoredPosition = new Vector2(0f, -2f);
+            sRt.sizeDelta = new Vector2(0f, 4f);
+            var sImg = strip.GetComponent<Image>();
+            sImg.color = new Color(0.26f, 0.92f, 1.0f, 1f);
+            sImg.raycastTarget = false;
+
+            // Top GUARD / ACTIVE Status Pill
+            var pill = new GameObject("DefenceTag", typeof(RectTransform), typeof(Image));
+            pill.transform.SetParent(btnGo.transform, false);
+            var pRt = pill.GetComponent<RectTransform>();
+            pRt.anchorMin = new Vector2(0.5f, 1f);
+            pRt.anchorMax = new Vector2(0.5f, 1f);
+            pRt.pivot = new Vector2(0.5f, 1f);
+            pRt.anchoredPosition = new Vector2(0f, -10f);
+            pRt.sizeDelta = new Vector2(118f, 24f);
+            defencePillImage = pill.GetComponent<Image>();
+            defencePillImage.color = new Color(0.18f, 0.66f, 0.94f, 0.96f);
+            defencePillImage.raycastTarget = false;
+
+            var pillTxtGo = new GameObject("TagText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            pillTxtGo.transform.SetParent(pill.transform, false);
+            var ptRt = pillTxtGo.GetComponent<RectTransform>();
+            ptRt.anchorMin = Vector2.zero;
+            ptRt.anchorMax = Vector2.one;
+            ptRt.sizeDelta = Vector2.zero;
+            defencePillText = pillTxtGo.GetComponent<TextMeshProUGUI>();
+            defencePillText.text = "GUARD";
+            defencePillText.fontSize = 12;
+            defencePillText.fontStyle = FontStyles.Bold;
+            defencePillText.characterSpacing = 1.6f;
+            defencePillText.alignment = TextAlignmentOptions.Center;
+            defencePillText.color = Color.white;
+            defencePillText.raycastTarget = false;
+
+            // Gold-Framed Heraldic Shield Medallion
+            var iconFrame = new GameObject("IconFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
+            iconFrame.transform.SetParent(btnGo.transform, false);
+            var ifRt = iconFrame.GetComponent<RectTransform>();
+            ifRt.anchorMin = new Vector2(0.5f, 0.60f);
+            ifRt.anchorMax = new Vector2(0.5f, 0.60f);
+            ifRt.pivot = new Vector2(0.5f, 0.5f);
+            ifRt.sizeDelta = new Vector2(64f, 64f);
+            var ifImg = iconFrame.GetComponent<Image>();
+            ifImg.color = new Color(0.05f, 0.12f, 0.24f, 0.96f);
+            ifImg.raycastTarget = false;
+            var ifOl = iconFrame.GetComponent<Outline>();
+            ifOl.effectColor = new Color(0.28f, 0.92f, 1.0f, 0.95f);
+            ifOl.effectDistance = new Vector2(1.8f, -1.8f);
+
+            var shieldIconGo = new GameObject("ShieldEmblem", typeof(RectTransform), typeof(Image));
+            shieldIconGo.transform.SetParent(iconFrame.transform, false);
+            var siRt = shieldIconGo.GetComponent<RectTransform>();
+            siRt.anchorMin = Vector2.zero;
+            siRt.anchorMax = Vector2.one;
+            siRt.sizeDelta = new Vector2(-10f, -10f);
+            var siImg = shieldIconGo.GetComponent<Image>();
+            siImg.sprite = CreateShieldEmblemSprite();
+            siImg.preserveAspect = true;
+            siImg.color = Color.white;
+            siImg.raycastTarget = false;
+
+            // Primary Title: DEFENCE
+            var lblGo = new GameObject("DefenceLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+            lblGo.transform.SetParent(btnGo.transform, false);
+            var lRt = lblGo.GetComponent<RectTransform>();
+            lRt.anchorMin = new Vector2(0.05f, 0.17f);
+            lRt.anchorMax = new Vector2(0.95f, 0.36f);
+            lRt.sizeDelta = Vector2.zero;
+            defenceLabelText = lblGo.GetComponent<TextMeshProUGUI>();
+            defenceLabelText.text = "DEFENCE";
+            defenceLabelText.fontSize = 20;
+            defenceLabelText.fontStyle = FontStyles.Bold;
+            defenceLabelText.alignment = TextAlignmentOptions.Center;
+            defenceLabelText.color = Color.white;
+            defenceLabelText.enableAutoSizing = true;
+            defenceLabelText.fontSizeMin = 14;
+            defenceLabelText.fontSizeMax = 21;
+            defenceLabelText.raycastTarget = false;
+
+            // Subtitle: -75% NEXT HIT / NEXT HIT: 25% DMG
+            var subGo = new GameObject("DefenceSub", typeof(RectTransform), typeof(TextMeshProUGUI));
+            subGo.transform.SetParent(btnGo.transform, false);
+            var subRt = subGo.GetComponent<RectTransform>();
+            subRt.anchorMin = new Vector2(0.04f, 0.04f);
+            subRt.anchorMax = new Vector2(0.96f, 0.18f);
+            subRt.sizeDelta = Vector2.zero;
+            defenceStatusText = subGo.GetComponent<TextMeshProUGUI>();
+            defenceStatusText.text = "-75% NEXT HIT";
+            defenceStatusText.fontSize = 13;
+            defenceStatusText.fontStyle = FontStyles.Bold;
+            defenceStatusText.alignment = TextAlignmentOptions.Center;
+            defenceStatusText.color = new Color(0.65f, 0.90f, 1.0f, 1f);
+            defenceStatusText.enableAutoSizing = true;
+            defenceStatusText.fontSizeMin = 10;
+            defenceStatusText.fontSizeMax = 14;
+            defenceStatusText.raycastTarget = false;
+
+            // Clear Visual Active State Glow Rim (glows bright cyan-emerald when Defence Mode is enabled!)
+            var activeHl = new GameObject("DefenceActiveHighlight", typeof(RectTransform), typeof(Image), typeof(Outline));
+            activeHl.transform.SetParent(btnGo.transform, false);
+            var hlRt = activeHl.GetComponent<RectTransform>();
+            hlRt.anchorMin = Vector2.zero;
+            hlRt.anchorMax = Vector2.one;
+            hlRt.offsetMin = new Vector2(-4f, -4f);
+            hlRt.offsetMax = new Vector2(4f, 4f);
+            var hlImg = activeHl.GetComponent<Image>();
+            hlImg.color = new Color(0.18f, 0.98f, 0.82f, 0.22f);
+            hlImg.raycastTarget = false;
+            var hlOl = activeHl.GetComponent<Outline>();
+            hlOl.effectColor = new Color(0.24f, 1.0f, 0.84f, 1f);
+            hlOl.effectDistance = new Vector2(4.5f, -4.5f);
+            activeHl.SetActive(false);
+            defenceActiveHighlight = activeHl;
+        }
+
+        private Sprite CreateShieldEmblemSprite()
+        {
+            int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            Color clear = new Color(0, 0, 0, 0);
+            Color gold = new Color(0.98f, 0.84f, 0.34f, 1f);
+            Color cyan = new Color(0.28f, 0.88f, 1.0f, 1f);
+            Color deep = new Color(0.08f, 0.28f, 0.56f, 1f);
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (float)y / (size - 1); // 0 = bottom point, 1 = top crest
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = ((float)x / (size - 1)) * 2f - 1f; // -1..1
+                    float ax = Mathf.Abs(nx);
+
+                    // Classic heater shield silhouette
+                    float maxW = ny > 0.52f ? 0.78f : Mathf.Lerp(0.0f, 0.78f, Mathf.Pow(ny / 0.52f, 0.65f));
+                    bool inside = ny >= 0.08f && ny <= 0.92f && ax <= maxW;
+                    if (!inside)
+                    {
+                        tex.SetPixel(x, y, clear);
+                        continue;
+                    }
+
+                    bool isRim = ny > 0.84f || ny < 0.14f || ax > maxW - 0.11f;
+                    bool isCross = (ax < 0.10f && ny > 0.22f && ny < 0.82f) || (Mathf.Abs(ny - 0.58f) < 0.07f && ax < maxW - 0.16f);
+                    if (isRim) tex.SetPixel(x, y, gold);
+                    else if (isCross) tex.SetPixel(x, y, cyan);
+                    else tex.SetPixel(x, y, Color.Lerp(deep, cyan, ny * 0.45f));
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        public void SetButtonsInteractable(bool interactable, bool allowSwap = true, bool allowDefence = true)
+        {
+            _buttonsUnlocked = interactable;
             if (btnAbility1 != null) btnAbility1.interactable = interactable;
             if (btnAbility2 != null) btnAbility2.interactable = interactable;
             if (btnAbility3 != null) btnAbility3.interactable = interactable;
             if (btnAbility4 != null) btnAbility4.interactable = interactable;
             if (btnSwap != null) btnSwap.interactable = allowSwap && interactable;
+            if (btnDefence != null) btnDefence.interactable = allowDefence && interactable;
         }
 
         /// <summary>
-        /// Updates the 4 ability button labels and cooldowns based on active character.
+        /// Updates the 4 ability buttons (SOP Color Identity tags, icons, names, PWR, EN cost, locks, cooldowns, Rage Burst meter)
+        /// and SWAP next-hero portrait / Swap Lock state. All colors are read strictly from AbilityDataSO (never hardcoded).
         /// </summary>
-        public void UpdateAbilityDeck(BattleCombatantState combatant, int successfulHits, float rageEnergy, string nextHeroName)
+        public void UpdateAbilityDeck(
+            BattleCombatantState combatant,
+            int successfulHits,
+            float rageEnergy,
+            string nextHeroName,
+            Sprite nextHeroPortrait = null,
+            ClashuraBattleServerAuthority serverAuthority = null,
+            int localSlot = 1,
+            int localEnergy = 500)
         {
             if (combatant == null) return;
 
-            // Ability 1
-            string name1 = combatant.Abilities[0] != null ? combatant.Abilities[0].AbilityName : "Strike";
-            if (ab1NameText != null) ab1NameText.text = name1;
-            UpdateCooldownUI(ab1CdOverlay, ab1CdText, btnAbility1, combatant.CooldownTimers[0], combatant.MaxCooldowns[0]);
+            // Abilities 1, 2, 3 (Yellow, Red, Green or Blue from SOP)
+            UpdateSingleAbilityButtonUI(0, combatant, btnAbility1, ab1IconImage, ab1NameText, ab1CdOverlay, ab1CdText, serverAuthority, localSlot, localEnergy);
+            UpdateSingleAbilityButtonUI(1, combatant, btnAbility2, ab2IconImage, ab2NameText, ab2CdOverlay, ab2CdText, serverAuthority, localSlot, localEnergy);
+            UpdateSingleAbilityButtonUI(2, combatant, btnAbility3, ab3IconImage, ab3NameText, ab3CdOverlay, ab3CdText, serverAuthority, localSlot, localEnergy);
 
-            // Ability 2
-            string name2 = combatant.Abilities[1] != null ? combatant.Abilities[1].AbilityName : "Skill";
-            if (ab2NameText != null) ab2NameText.text = name2;
-            UpdateCooldownUI(ab2CdOverlay, ab2CdText, btnAbility2, combatant.CooldownTimers[1], combatant.MaxCooldowns[1]);
+            // Ability 4 (ULTRAVIOLET RAGE BURST - Always Strongest!)
+            var ab4 = combatant.Abilities[3];
+            string name4 = ab4 != null ? ab4.AbilityName : "Rage Burst";
+            int pwr4 = ab4 != null ? ab4.AbilityPower : 280;
+            int cost4 = ab4 != null ? ab4.EnergyCost : 160;
+            AbilityColor col4 = ab4 != null ? ab4.ColorIdentity : AbilityColor.Ultraviolet;
+            ApplyAbilityColorTagToButton(btnAbility4, col4);
 
-            // Ability 3
-            string name3 = combatant.Abilities[2] != null ? combatant.Abilities[2].AbilityName : "Tactical";
-            if (ab3NameText != null) ab3NameText.text = name3;
-            UpdateCooldownUI(ab3CdOverlay, ab3CdText, btnAbility3, combatant.CooldownTimers[2], combatant.MaxCooldowns[2]);
+            if (ab4NameText != null)
+            {
+                string hex4 = AbilityColorPalette.GetHexTag(col4);
+                ab4NameText.text = $"<color={hex4}>●</color> {name4}\n<size=64%><color=#FDE68A>PWR {pwr4} · {cost4} EN</color></size>";
+            }
+            if (ab4IconImage != null && ab4 != null && ab4.Icon != null)
+            {
+                ab4IconImage.sprite = ab4.Icon;
+                ab4IconImage.color = Color.white;
+            }
 
-            // Ability 4 (RAGE BURST)
-            string name4 = combatant.Abilities[3] != null ? combatant.Abilities[3].AbilityName : "Rage Burst";
-            if (ab4NameText != null) ab4NameText.text = $"RAGE BURST\n<size=70%>{name4}</size>";
-
-            // Rage Burst Meter
+            // Rage Burst Meter (Smooth DOTween Fill)
+            float targetRageNorm = Mathf.Clamp01(rageEnergy / 100f);
             if (rageBurstSlider != null)
             {
-                rageBurstSlider.value = Mathf.Clamp01(rageEnergy / 100f);
+                if (_rageTween != null && _rageTween.IsActive()) _rageTween.Kill();
+                _rageTween = DOTween.To(() => rageBurstSlider.value, v => rageBurstSlider.value = v, targetRageNorm, 0.35f).SetEase(Ease.OutCubic);
             }
             if (rageBurstPercentText != null)
             {
-                rageBurstPercentText.text = $"{Mathf.RoundToInt(rageEnergy)}%";
+                rageBurstPercentText.text = $"ULTRAVIOLET RAGE  {Mathf.RoundToInt(rageEnergy)}%";
             }
 
-            // Locked/Unlocked rules: Requires 100% Rage Energy AND at least 4 successful hits
-            bool isUnlocked = (rageEnergy >= 100f && successfulHits >= 4);
+            int uvLockTurns = 0;
+            bool isUvLocked = serverAuthority != null && serverAuthority.IsUltravioletLocked(localSlot, out uvLockTurns);
+
+            if (rageBurstStatusText != null)
+            {
+                bool ready = !isUvLocked && (rageEnergy >= 100f && successfulHits >= 4) && localEnergy >= cost4;
+                if (isUvLocked)
+                {
+                    rageBurstStatusText.text = $"UV LOCKED ({uvLockTurns}T)";
+                    rageBurstStatusText.color = new Color(1f, 0.38f, 0.44f);
+                }
+                else
+                {
+                    rageBurstStatusText.text = ready ? "ULTRAVIOLET READY!" : $"HITS: {successfulHits}/4";
+                    rageBurstStatusText.color = ready ? new Color(0.80f, 0.52f, 1.0f) : new Color(1.0f, 0.85f, 0.42f);
+                }
+            }
+
+            // Locked/Unlocked rules: Requires 100% Rage, 4 hits, enough Energy, AND NOT Ultraviolet Locked!
+            bool isUnlocked = !isUvLocked && (rageEnergy >= 100f && successfulHits >= 4) && localEnergy >= cost4;
             bool isCdReady = combatant.CooldownTimers[3] <= 0f;
 
             if (ab4LockOverlay != null) ab4LockOverlay.SetActive(!isUnlocked);
             if (ab4GlowEffect != null) ab4GlowEffect.SetActive(isUnlocked && isCdReady);
+            if (btnAbility4 != null) btnAbility4.interactable = _buttonsUnlocked && isUnlocked && isCdReady;
 
             if (ab4LockText != null)
             {
-                if (rageEnergy < 100f)
+                if (isUvLocked)
                 {
-                    ab4LockText.text = $"LOCKED ({Mathf.RoundToInt(rageEnergy)}/100%)";
+                    ab4LockText.text = $"UV LOCKED · {uvLockTurns}T";
+                }
+                else if (rageEnergy < 100f)
+                {
+                    ab4LockText.text = $"LOCKED · {Mathf.RoundToInt(rageEnergy)}%";
                 }
                 else if (successfulHits < 4)
                 {
                     ab4LockText.text = $"NEED {4 - successfulHits} HITS";
+                }
+                else if (localEnergy < cost4)
+                {
+                    ab4LockText.text = $"NEED {cost4} EN";
                 }
                 else
                 {
@@ -361,11 +819,265 @@ namespace Clashura.Battle
                 }
             }
 
-            // SWAP Button Preview
+            // SWAP Button Preview + Next Hero Portrait + Swap Lock State
+            int swapLockTurns = 0;
+            bool isSwapLocked = serverAuthority != null && serverAuthority.IsSwapLocked(localSlot, out swapLockTurns);
+
             if (swapNextHeroText != null)
             {
-                swapNextHeroText.text = $"NEXT: {nextHeroName}";
+                if (isSwapLocked)
+                {
+                    swapNextHeroText.text = $"<color=#FCA5A5>SWAP LOCKED ({swapLockTurns}T)</color>";
+                }
+                else
+                {
+                    swapNextHeroText.text = $"NEXT: {nextHeroName}";
+                }
             }
+            if (btnSwap != null && isSwapLocked)
+            {
+                btnSwap.interactable = false;
+            }
+            if (swapNextPortraitImage != null)
+            {
+                if (nextHeroPortrait != null)
+                {
+                    swapNextPortraitImage.sprite = nextHeroPortrait;
+                    swapNextPortraitImage.color = isSwapLocked ? new Color(0.55f, 0.35f, 0.35f, 0.85f) : Color.white;
+                }
+                else
+                {
+                    swapNextPortraitImage.color = new Color(1f, 1f, 1f, 0.25f);
+                }
+            }
+
+            // DEFENCE Button Clear Active State (shows glowing ACTIVE state when enabled or queued!)
+            bool localDefActive = serverAuthority != null && (serverAuthority.IsDefenceActive(localSlot) ||
+                (localSlot == 1 && serverAuthority.Player1Submission != null && serverAuthority.Player1Submission.ActionType == TurnActionType.Defence) ||
+                (localSlot == 2 && serverAuthority.Player2Submission != null && serverAuthority.Player2Submission.ActionType == TurnActionType.Defence));
+            SetDefenceActiveVisual(localDefActive);
+            if (btnDefence != null)
+            {
+                bool alreadyActive = serverAuthority != null && serverAuthority.IsDefenceActive(localSlot);
+                btnDefence.interactable = _buttonsUnlocked && !alreadyActive;
+            }
+        }
+
+        private void UpdateSingleAbilityButtonUI(
+            int index,
+            BattleCombatantState combatant,
+            Button btn,
+            Image iconImg,
+            TextMeshProUGUI nameTxt,
+            Image cdOverlay,
+            TextMeshProUGUI cdTxt,
+            ClashuraBattleServerAuthority serverAuthority,
+            int localSlot,
+            int localEnergy)
+        {
+            var ab = (combatant.Abilities != null && index < combatant.Abilities.Length) ? combatant.Abilities[index] : null;
+            string abName = ab != null ? ab.AbilityName : $"Ability {index + 1}";
+            int pwr = ab != null ? ab.AbilityPower : 100 + index * 20;
+            int cost = ab != null ? ab.EnergyCost : 45 + index * 15;
+            AbilityColor colorId = ab != null
+                ? ab.ColorIdentity
+                : (index == 0 ? AbilityColor.Yellow : index == 1 ? AbilityColor.Red : AbilityColor.Green);
+
+            ApplyAbilityColorTagToButton(btn, colorId);
+
+            if (nameTxt != null)
+            {
+                string hex = AbilityColorPalette.GetHexTag(colorId);
+                string energyHex = localEnergy >= cost ? "#CBD5E1" : "#FCA5A5";
+                nameTxt.text = $"<color={hex}>●</color> {abName}\n<size=64%><color=#7DD3FC>PWR {pwr}</color> · <color={energyHex}>{cost} EN</color></size>";
+            }
+            if (iconImg != null && ab != null && ab.Icon != null)
+            {
+                iconImg.sprite = ab.Icon;
+                iconImg.color = Color.white;
+            }
+
+            int lockTurns = 0;
+            bool isAbilityLocked = serverAuthority != null && serverAuthority.IsAbilitySlotLocked(localSlot, index, out lockTurns);
+            if (isAbilityLocked)
+            {
+                if (cdOverlay != null)
+                {
+                    cdOverlay.gameObject.SetActive(true);
+                    cdOverlay.fillAmount = 1f;
+                }
+                if (cdTxt != null)
+                {
+                    cdTxt.text = $"LOCKED\n{lockTurns}T";
+                    cdTxt.color = new Color(1f, 0.42f, 0.46f);
+                }
+                if (btn != null) btn.interactable = false;
+                return;
+            }
+
+            if (cdTxt != null) cdTxt.color = new Color(1f, 0.85f, 0.3f);
+            UpdateCooldownUI(cdOverlay, cdTxt, btn, combatant.CooldownTimers[index], combatant.MaxCooldowns[index]);
+        }
+
+        /// <summary>
+        /// Styles the ability button's existing TypeTag pill, top AccentStrip, and IconFrame outline
+        /// directly from AbilityDataSO.ColorIdentity (zero hardcoded per-screen colors).
+        /// </summary>
+        private void ApplyAbilityColorTagToButton(Button btn, AbilityColor colorId)
+        {
+            if (btn == null) return;
+            Color primary = AbilityColorPalette.GetPrimaryColor(colorId);
+            Color badgeBg = AbilityColorPalette.GetBadgeBackgroundColor(colorId);
+            Color contrastTxt = AbilityColorPalette.GetContrastTextColor(colorId);
+            string colorLabel = AbilityColorPalette.GetDisplayName(colorId);
+
+            var accent = btn.transform.Find("AccentStrip");
+            if (accent != null)
+            {
+                var aImg = accent.GetComponent<Image>();
+                if (aImg != null) aImg.color = primary;
+            }
+
+            var iconFrame = btn.transform.Find("IconFrame");
+            if (iconFrame != null)
+            {
+                var ol = iconFrame.GetComponent<Outline>();
+                if (ol != null) ol.effectColor = primary;
+            }
+
+            var typeTag = btn.transform.Find("TypeTag");
+            if (typeTag != null)
+            {
+                var tagRt = typeTag.GetComponent<RectTransform>();
+                if (tagRt != null)
+                {
+                    tagRt.sizeDelta = new Vector2(colorId == AbilityColor.Ultraviolet ? 152f : 118f, 24f);
+                }
+                var tagImg = typeTag.GetComponent<Image>();
+                if (tagImg != null) tagImg.color = badgeBg;
+
+                var tagTxt = typeTag.GetComponentInChildren<TextMeshProUGUI>();
+                if (tagTxt != null)
+                {
+                    tagTxt.text = colorLabel;
+                    tagTxt.color = contrastTxt;
+                    tagTxt.fontSize = 12;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Renders active server-authoritative status effects (including DEFENCE -75% stance and remaining turns)
+        /// cleanly beneath Player 1 and Player 2's top HUD panels.
+        /// </summary>
+        public void UpdateActiveStatusBadges(
+            IReadOnlyList<ActiveStatusEffectInstance> p1Statuses,
+            IReadOnlyList<ActiveStatusEffectInstance> p2Statuses,
+            bool p1DefenceActive = false,
+            bool p2DefenceActive = false)
+        {
+            EnsureStatusBadgeStrips();
+            PopulateStatusStrip(_p1StatusStrip, p1Statuses, p1DefenceActive);
+            PopulateStatusStrip(_p2StatusStrip, p2Statuses, p2DefenceActive);
+        }
+
+        private void EnsureStatusBadgeStrips()
+        {
+            if (_p1StatusStrip == null && playerPanelRoot != null)
+            {
+                _p1StatusStrip = CreateStatusStrip(playerPanelRoot, "P1StatusEffectStrip", alignRight: false);
+            }
+            if (_p2StatusStrip == null && opponentPanelRoot != null)
+            {
+                _p2StatusStrip = CreateStatusStrip(opponentPanelRoot, "P2StatusEffectStrip", alignRight: true);
+            }
+        }
+
+        private RectTransform CreateStatusStrip(RectTransform parentPanel, string stripName, bool alignRight)
+        {
+            var go = new GameObject(stripName, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            go.transform.SetParent(parentPanel, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -6f);
+            rt.sizeDelta = new Vector2(0f, 26f);
+
+            var hlg = go.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 6f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = true;
+            hlg.childAlignment = alignRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            return rt;
+        }
+
+        private void PopulateStatusStrip(RectTransform strip, IReadOnlyList<ActiveStatusEffectInstance> statuses, bool defenceActive)
+        {
+            if (strip == null) return;
+            for (int i = strip.childCount - 1; i >= 0; i--)
+            {
+                Destroy(strip.GetChild(i).gameObject);
+            }
+
+            if (defenceActive)
+            {
+                CreateStatusBadgePill(strip, "Status_Defence", "DEFENCE -75%", new Color(0.06f, 0.36f, 0.48f, 0.98f), new Color(0.24f, 0.98f, 0.86f, 1f));
+            }
+
+            if (statuses == null || statuses.Count == 0) return;
+
+            int count = Mathf.Min(statuses.Count, 4);
+            for (int i = 0; i < count; i++)
+            {
+                var st = statuses[i];
+                if (st == null || st.RemainingTurns <= 0) continue;
+
+                bool isBuff = (st.EffectType == AbilitySpecialEffect.Shield || st.EffectType == AbilitySpecialEffect.Healing);
+                Color bgCol = isBuff
+                    ? new Color(0.08f, 0.36f, 0.24f, 0.94f)
+                    : (st.EffectType == AbilitySpecialEffect.UltravioletLock
+                        ? new Color(0.42f, 0.12f, 0.68f, 0.96f)
+                        : new Color(0.44f, 0.10f, 0.16f, 0.95f));
+                Color borderCol = isBuff
+                    ? new Color(0.32f, 0.96f, 0.64f, 0.95f)
+                    : AbilityColorPalette.GetPrimaryColor(st.SourceColor);
+
+                CreateStatusBadgePill(strip, $"Status_{i}", st.GetHudBadgeText(), bgCol, borderCol);
+            }
+        }
+
+        private void CreateStatusBadgePill(RectTransform strip, string objName, string label, Color bgCol, Color borderCol)
+        {
+            var badgeGo = new GameObject(objName, typeof(RectTransform), typeof(Image), typeof(Outline));
+            badgeGo.transform.SetParent(strip, false);
+            var bRt = badgeGo.GetComponent<RectTransform>();
+            bRt.sizeDelta = new Vector2(Mathf.Clamp(label.Length * 9.5f + 22f, 114f, 185f), 24f);
+
+            var bImg = badgeGo.GetComponent<Image>();
+            bImg.color = bgCol;
+            bImg.raycastTarget = false;
+
+            var bOl = badgeGo.GetComponent<Outline>();
+            bOl.effectColor = borderCol;
+            bOl.effectDistance = new Vector2(1.4f, -1.4f);
+
+            var txtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            txtGo.transform.SetParent(badgeGo.transform, false);
+            var tRt = txtGo.GetComponent<RectTransform>();
+            tRt.anchorMin = Vector2.zero;
+            tRt.anchorMax = Vector2.one;
+            tRt.sizeDelta = Vector2.zero;
+
+            var tmp = txtGo.GetComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.fontSize = 12;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = Color.white;
+            tmp.raycastTarget = false;
         }
 
         private void UpdateCooldownUI(Image overlay, TextMeshProUGUI text, Button btn, float currentCd, float maxCd)
@@ -382,7 +1094,7 @@ namespace Clashura.Battle
             {
                 overlay.gameObject.SetActive(false);
                 if (text != null) text.text = string.Empty;
-                if (btn != null) btn.interactable = true;
+                if (btn != null) btn.interactable = _buttonsUnlocked;
             }
         }
 
@@ -413,7 +1125,7 @@ namespace Clashura.Battle
             _notifRoot.anchorMax = new Vector2(0.5f, 1f);
             _notifRoot.pivot = new Vector2(0.5f, 1f);
             _notifRoot.sizeDelta = new Vector2(740f, 56f);
-            _notifRoot.anchoredPosition = new Vector2(0f, -162f);
+            _notifRoot.anchoredPosition = new Vector2(0f, -196f);
 
             _notifCanvasGroup = bannerGo.GetComponent<CanvasGroup>();
             _notifCanvasGroup.alpha = 0f;
@@ -572,16 +1284,16 @@ namespace Clashura.Battle
             if (_notifMessageText != null) { _notifMessageText.text = message.ToUpperInvariant(); _notifMessageText.color = textCol; }
 
             _notifRoot.gameObject.SetActive(true);
-            _notifRoot.anchoredPosition = new Vector2(0f, -126f);
+            _notifRoot.anchoredPosition = new Vector2(0f, -164f);
             _notifRoot.localScale = new Vector3(0.88f, 0.88f, 1f);
             _notifCanvasGroup.alpha = 0f;
 
             _notifSequence = DOTween.Sequence();
-            _notifSequence.Append(DOTween.To(() => _notifRoot.anchoredPosition.y, y => _notifRoot.anchoredPosition = new Vector2(0f, y), -164f, 0.28f).SetEase(Ease.OutBack));
+            _notifSequence.Append(DOTween.To(() => _notifRoot.anchoredPosition.y, y => _notifRoot.anchoredPosition = new Vector2(0f, y), -198f, 0.28f).SetEase(Ease.OutBack));
             _notifSequence.Join(_notifRoot.DOScale(Vector3.one, 0.25f).SetEase(Ease.OutBack));
             _notifSequence.Join(DOTween.To(() => _notifCanvasGroup.alpha, a => _notifCanvasGroup.alpha = a, 1f, 0.22f));
             _notifSequence.AppendInterval(holdDuration);
-            _notifSequence.Append(DOTween.To(() => _notifRoot.anchoredPosition.y, y => _notifRoot.anchoredPosition = new Vector2(0f, y), -136f, 0.24f).SetEase(Ease.InQuad));
+            _notifSequence.Append(DOTween.To(() => _notifRoot.anchoredPosition.y, y => _notifRoot.anchoredPosition = new Vector2(0f, y), -170f, 0.24f).SetEase(Ease.InQuad));
             _notifSequence.Join(DOTween.To(() => _notifCanvasGroup.alpha, a => _notifCanvasGroup.alpha = a, 0f, 0.24f));
             _notifSequence.OnComplete(() =>
             {
@@ -589,9 +1301,31 @@ namespace Clashura.Battle
             });
         }
 
+        /// <summary>
+        /// Displays a color-identity-tinted ability activation banner showing the assigned color tag,
+        /// ability name, and configured power whenever an ability executes.
+        /// </summary>
+        public void ShowAbilityActivationNotification(string actorName, AbilityColor colorId, string abilityName, int power, bool isFirstStep, float holdDuration = 1.55f)
+        {
+            string colorTag = AbilityColorPalette.GetDisplayName(colorId);
+            string order = isFirstStep ? "FIRST" : "NEXT";
+            ShowBattleNotification($"[{colorTag}] {actorName}: {abilityName} ({order} · PWR {power})", BattleNotificationTheme.BothSelected, holdDuration);
+
+            // Tint banner border & glow strip to the exact SOP Color Identity!
+            Color primary = AbilityColorPalette.GetPrimaryColor(colorId);
+            if (_notifBorderOutline != null) _notifBorderOutline.effectColor = primary;
+            if (_notifAccentStrip != null) _notifAccentStrip.color = primary;
+            if (_notifIconLeft != null) _notifIconLeft.color = primary;
+            if (_notifIconRight != null) _notifIconRight.color = primary;
+            if (_notifBgImage != null)
+            {
+                _notifBgImage.color = new Color(primary.r * 0.18f, primary.g * 0.16f, primary.b * 0.24f, 0.96f);
+            }
+        }
+
         #endregion
 
-        public void SpawnFloatingDamage(Vector3 worldPos, int damage, bool isCrit = false)
+        public void SpawnFloatingDamage(Vector3 worldPos, int damage, bool isCrit = false, string extraTag = null, int scoreAwarded = 0)
         {
             // Preferred: Procedural DOTween popup directly on BattleCanvas so it ALWAYS renders cleanly across all aspect ratios
             Camera cam = Camera.main;
@@ -605,14 +1339,19 @@ namespace Clashura.Battle
 
                 var rt = popupGo.GetComponent<RectTransform>();
                 rt.position = screenPos;
-                rt.sizeDelta = new Vector2(360f, 80f);
+                rt.sizeDelta = new Vector2(540f, 120f);
 
                 var tmp = popupGo.GetComponent<TextMeshProUGUI>();
                 tmp.alignment = TextAlignmentOptions.Center;
-                tmp.fontSize = isCrit ? 48 : 38;
+                tmp.fontSize = isCrit ? 46 : 38;
                 tmp.fontStyle = FontStyles.Bold;
-                tmp.text = isCrit ? $"-{damage} CRIT!" : $"-{damage}";
-                tmp.color = isCrit ? new Color(1f, 0.88f, 0.2f, 1f) : new Color(1f, 0.32f, 0.32f, 1f);
+                string tagSuffix = !string.IsNullOrEmpty(extraTag) ? $"\n<size=46%><color=#7DD3FC>{extraTag}</color></size>" : string.Empty;
+                string scoreSuffix = scoreAwarded > 0 ? $"  <size=44%><color=#FDE68A>+{scoreAwarded} PTS</color></size>" : string.Empty;
+                string mainText = damage > 0
+                    ? (isCrit ? $"-{damage} CRIT!" : $"-{damage}")
+                    : "SHIELDED!";
+                tmp.text = mainText + scoreSuffix + tagSuffix;
+                tmp.color = isCrit ? new Color(1f, 0.88f, 0.2f, 1f) : (damage > 0 ? new Color(1f, 0.32f, 0.32f, 1f) : new Color(0.45f, 0.95f, 1f, 1f));
 
                 var outline = popupGo.GetComponent<Outline>();
                 outline.effectColor = new Color(0f, 0f, 0f, 0.92f);

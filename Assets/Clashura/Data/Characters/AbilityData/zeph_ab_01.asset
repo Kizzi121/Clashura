@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: zeph_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_03
+  characterName: Zephyrion
   abilityId: zeph_ab_01
   abilityName: Gale Thrust
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Pierces defenses with aerodynamic wind-infused stabs.
+  description: High-velocity gale strike that siphons 55 Energy from the opponent.
   abilityType: 1
   cooldown: 2
+  baseDamage: 96
+  abilityPower: 100
+  abilityScoreValue: 62
+  attackPriority: 15
+  criticalChance: 0.18
+  criticalMultiplier: 1.42
+  energyCost: 40
+  counterColors: 01000000
+  counterDamageMultiplier: 1.24
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.11
+  specialEffect: 13
+  specialEffectValue: 55
+  effectDuration: 0
+  statusEffectConfig:
+    statusLabel: EN DRAIN -55
+    statusDescription: High-velocity gale strike that siphons 55 Energy from the
+      opponent.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_GaleThrust
+  vfxReference: VFX_Yellow_WindPierce

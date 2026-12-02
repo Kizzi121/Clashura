@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: Ability_vesp_ab_03
   m_EditorClassIdentifier: 
+  characterId: extra_asset
+  characterName: Ability_vesp_ab_03
   abilityId: vesp_ab_03
   abilityName: Veil of Shadows
+  abilityNumber: 3
+  colorIdentity: 3
   icon: {fileID: 21300000, guid: 155d1b9ef6ec3a34195d9eaced9d8f44, type: 3}
   description: Becomes completely invisible for 2.5 seconds on each kill.
   abilityType: 0
-  cooldown: 0
+  cooldown: 5
+  baseDamage: 137
+  abilityPower: 143
+  abilityScoreValue: 95
+  attackPriority: 18
+  criticalChance: 0.19999999
+  criticalMultiplier: 1.5200001
+  energyCost: 75
+  counterColors: 00000000
+  counterDamageMultiplier: 1.28
+  weaknessColors: 02000000
+  resistanceColor: 3
+  resistanceValue: 0.14
+  specialEffect: 11
+  specialEffectValue: 1
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: SWAPLOCK
+    statusDescription: 
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Standard_Attack
+  vfxReference: VFX_Blue_Impact

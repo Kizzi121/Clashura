@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: vesp_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_18
+  characterName: Vesper
   abilityId: vesp_ab_03
   abilityName: Veil of Shadows
+  abilityNumber: 3
+  colorIdentity: 3
   icon: {fileID: 21300000, guid: 155d1b9ef6ec3a34195d9eaced9d8f44, type: 3}
-  description: Becomes completely invisible for 2.5 seconds on each kill.
+  description: Twilight Rend punctures enemy guard, cutting Defense by 27% for 2
+    turns.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 152
+  abilityPower: 160
+  abilityScoreValue: 95
+  attackPriority: 20
+  criticalChance: 0.25
+  criticalMultiplier: 1.58
+  energyCost: 80
+  counterColors: 00000000
+  counterDamageMultiplier: 1.37
+  weaknessColors: 02000000
+  resistanceColor: 0
+  resistanceValue: 0.16
+  specialEffect: 17
+  specialEffectValue: 0.27
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEF BREAK
+    statusDescription: Twilight Rend punctures enemy guard, cutting Defense by 27%
+      for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_TwilightRend
+  vfxReference: VFX_Blue_NightSlash

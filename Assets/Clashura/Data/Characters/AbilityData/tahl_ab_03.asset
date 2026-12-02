@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: tahl_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_16
+  characterName: Tahlia Frost
   abilityId: tahl_ab_03
   abilityName: Chilled Domain
+  abilityNumber: 3
+  colorIdentity: 3
   icon: {fileID: 21300000, guid: 480e0452807c0bd4896d2afeaa4ae8cd, type: 3}
-  description: Enemies in close proximity suffer progressive frostbite.
+  description: Conjures a crystalline 275 HP frost shield around Tahlia for 2 turns.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 126
+  abilityPower: 132
+  abilityScoreValue: 80
+  attackPriority: 15
+  criticalChance: 0.18
+  criticalMultiplier: 1.48
+  energyCost: 65
+  counterColors: 00000000
+  counterDamageMultiplier: 1.3
+  weaknessColors: 02000000
+  resistanceColor: 0
+  resistanceValue: 0.21
+  specialEffect: 4
+  specialEffectValue: 275
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: ICE BARRIER
+    statusDescription: Conjures a crystalline 275 HP frost shield around Tahlia for
+      2 turns.
+    targetSelf: 1
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_IceBarrier
+  vfxReference: VFX_Blue_FrostWard

@@ -86,14 +86,45 @@ namespace Clashura.Battle
             }
         }
 
+        /// <summary>
+        /// Applies an opponent Cooldown Increase special effect to ready or active abilities.
+        /// </summary>
+        public void AddCooldownPenalty(float extraSeconds)
+        {
+            if (extraSeconds <= 0f) return;
+            for (int i = 0; i < 3; i++)
+            {
+                CooldownTimers[i] = Mathf.Min(MaxCooldowns[i] + extraSeconds, CooldownTimers[i] + extraSeconds);
+            }
+        }
+
         public int TakeDamage(int rawDamage)
         {
-            int defense = CharacterData != null ? CharacterData.BaseStats.Defense : 50;
-            float reduction = Mathf.Clamp(defense / (defense + 100f), 0.1f, 0.6f);
+            return TakeDamageWithDefenseModifier(rawDamage, 0f);
+        }
+
+        /// <summary>
+        /// Preserves the existing defense reduction curve while supporting server-authoritative Defense Break.
+        /// </summary>
+        public int TakeDamageWithDefenseModifier(int rawDamage, float defenseBreakPercent)
+        {
+            int baseDefense = CharacterData != null ? CharacterData.BaseStats.Defense : 50;
+            float effectiveDefense = Mathf.Max(0f, baseDefense * (1f - Mathf.Clamp(defenseBreakPercent, 0f, 0.75f)));
+            float reduction = Mathf.Clamp(effectiveDefense / (effectiveDefense + 100f), 0.05f, 0.6f);
             int finalDamage = Mathf.Max(10, Mathf.RoundToInt(rawDamage * (1f - reduction)));
 
             CurrentHealth = Mathf.Max(0, CurrentHealth - finalDamage);
             return finalDamage;
+        }
+
+        /// <summary>
+        /// Direct HP reduction for server-authoritative Health Drain or Damage Over Time ticks.
+        /// </summary>
+        public int ApplyDirectDamage(int directDamage)
+        {
+            int dmg = Mathf.Max(1, directDamage);
+            CurrentHealth = Mathf.Max(0, CurrentHealth - dmg);
+            return dmg;
         }
 
         public void Heal(int amount)

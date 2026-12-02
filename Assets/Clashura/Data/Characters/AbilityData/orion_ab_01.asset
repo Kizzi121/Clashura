@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: orion_ab_01
   m_EditorClassIdentifier: 
+  characterId: clashura_char_17
+  characterName: Orion Sol
   abilityId: orion_ab_01
   abilityName: Stellar Pulse
+  abilityNumber: 1
+  colorIdentity: 0
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
-  description: Pulses concentrated cosmic radiation in front.
+  description: Solar lance pierces defenses, lowering enemy Defense by 20% for 2
+    turns.
   abilityType: 1
-  cooldown: 3
+  cooldown: 2
+  baseDamage: 106
+  abilityPower: 112
+  abilityScoreValue: 68
+  attackPriority: 13
+  criticalChance: 0.18
+  criticalMultiplier: 1.44
+  energyCost: 45
+  counterColors: 01000000
+  counterDamageMultiplier: 1.26
+  weaknessColors: 03000000
+  resistanceColor: 1
+  resistanceValue: 0.15
+  specialEffect: 17
+  specialEffectValue: 0.2
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEF BREAK
+    statusDescription: Solar lance pierces defenses, lowering enemy Defense by 20%
+      for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_SolarFlare
+  vfxReference: VFX_Yellow_StarLance

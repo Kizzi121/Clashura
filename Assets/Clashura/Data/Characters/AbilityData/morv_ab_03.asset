@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: morv_ab_03
   m_EditorClassIdentifier: 
+  characterId: clashura_char_09
+  characterName: Morvath
   abilityId: morv_ab_03
   abilityName: Rotting Aura
+  abilityNumber: 3
+  colorIdentity: 2
   icon: {fileID: 21300000, guid: 25b0312339452cc4595be6293ea7d4a3, type: 3}
-  description: Enemies in close proximity suffer progressive damage.
+  description: Rotting Aura decays enemy power gain down to 25 Energy/turn for 2
+    turns.
   abilityType: 0
-  cooldown: 0
+  cooldown: 4
+  baseDamage: 162
+  abilityPower: 170
+  abilityScoreValue: 100
+  attackPriority: 20
+  criticalChance: 0.24
+  criticalMultiplier: 1.6
+  energyCost: 85
+  counterColors: 03000000
+  counterDamageMultiplier: 1.4
+  weaknessColors: 01000000
+  resistanceColor: 3
+  resistanceValue: 0.19
+  specialEffect: 15
+  specialEffectValue: 25
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: EN GAIN 25
+    statusDescription: Rotting Aura decays enemy power gain down to 25 Energy/turn
+      for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 25
+    isPercentageValue: 0
+  animationReference: Ranged_RottingAura
+  vfxReference: VFX_Green_DecayCloud

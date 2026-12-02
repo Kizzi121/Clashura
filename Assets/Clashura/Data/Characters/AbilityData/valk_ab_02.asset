@@ -12,9 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: valk_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_02
+  characterName: Valkira
   abilityId: valk_ab_02
   abilityName: Crimson Dash
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: 7a55e9063c5a9124888ae6d3cd3615f9, type: 3}
-  description: Flits past opponent defenses with piercing speed.
+  description: Blistering scarlet dash that inflicts 85 bleed damage per turn for
+    2 turns.
   abilityType: 2
-  cooldown: 6
+  cooldown: 4
+  baseDamage: 154
+  abilityPower: 162
+  abilityScoreValue: 95
+  attackPriority: 19
+  criticalChance: 0.22
+  criticalMultiplier: 1.56
+  energyCost: 65
+  counterColors: 02000000
+  counterDamageMultiplier: 1.36
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.14
+  specialEffect: 16
+  specialEffectValue: 85
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: BLEED DoT
+    statusDescription: Blistering scarlet dash that inflicts 85 bleed damage per
+      turn for 2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Melee_CrimsonDash
+  vfxReference: VFX_Red_BleedRush

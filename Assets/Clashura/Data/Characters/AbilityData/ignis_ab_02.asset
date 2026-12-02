@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: ignis_ab_02
   m_EditorClassIdentifier: 
+  characterId: clashura_char_10
+  characterName: Ignis Rex
   abilityId: ignis_ab_02
   abilityName: Meteor Slam
+  abilityNumber: 2
+  colorIdentity: 1
   icon: {fileID: 21300000, guid: 015c53290ce2888469baddec6c1aa7a3, type: 3}
-  description: Leaps into the air slamming down creating shockwave.
+  description: Meteor Slam melts enemy armor, cutting Defense by 28% for 2 turns.
   abilityType: 2
-  cooldown: 7
+  cooldown: 4
+  baseDamage: 160
+  abilityPower: 168
+  abilityScoreValue: 98
+  attackPriority: 20
+  criticalChance: 0.24
+  criticalMultiplier: 1.58
+  energyCost: 70
+  counterColors: 02000000
+  counterDamageMultiplier: 1.42
+  weaknessColors: 00000000
+  resistanceColor: 2
+  resistanceValue: 0.18
+  specialEffect: 17
+  specialEffectValue: 0.28
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: DEF BREAK
+    statusDescription: Meteor Slam melts enemy armor, cutting Defense by 28% for
+      2 turns.
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ranged_MeteorSlam
+  vfxReference: VFX_Red_MeteorCrash

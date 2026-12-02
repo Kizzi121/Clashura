@@ -12,9 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20d050e6202f5ad44b5edd6e2da0ed73, type: 3}
   m_Name: Ability_jin_ab_04
   m_EditorClassIdentifier: 
+  characterId: extra_asset
+  characterName: Ability_jin_ab_04
   abilityId: jin_ab_04
   abilityName: Cherry Blossom Tempest
+  abilityNumber: 4
+  colorIdentity: 4
   icon: {fileID: 21300000, guid: b602e0a352ea05044b3186dcdefe2cb5, type: 3}
   description: Blinks between targets delivering twelve lethal strikes.
   abilityType: 3
-  cooldown: 22
+  cooldown: 6
+  baseDamage: 272
+  abilityPower: 292
+  abilityScoreValue: 175
+  attackPriority: 30
+  criticalChance: 0.28
+  criticalMultiplier: 1.8
+  energyCost: 160
+  counterColors: 0200000003000000
+  counterDamageMultiplier: 1.32
+  weaknessColors: 
+  resistanceColor: 4
+  resistanceValue: 0.14
+  specialEffect: 14
+  specialEffectValue: 1
+  effectDuration: 2
+  statusEffectConfig:
+    statusLabel: ULTRAVIOLETLOCK
+    statusDescription: 
+    targetSelf: 0
+    targetAbilitySlot: -1
+    reducedTurnEnergyGain: 125
+    isPercentageValue: 0
+  animationReference: Ultimate_UV
+  vfxReference: VFX_Ultraviolet_Impact

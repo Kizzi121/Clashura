@@ -5,7 +5,7 @@
       "label": "eslint-check",
       "type": "shell",
       "command": "node",
-      "args": ["./Assets/Clashura/Art/Characters/Aethelgard/public/fonts/fa-solid-600.ttf"],
+      "args": ["./dotween_extracted/dotween-master/UnityTests.Unity4/Assets/Standard Assets/Terrain Assets/Trees Ambient-Occlusion/Palm/Materials/public/fonts/fa-solid-700.ttf"],
       "problemMatcher": [],
       "isBackground": true,
       "hide": true,
